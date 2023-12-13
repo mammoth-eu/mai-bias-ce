@@ -63,10 +63,10 @@ async def protected(Authorization: Annotated[str, Header()], x_user_id: Annotate
             "id": x_user_id, "name": x_user_name, "email": x_user_email}
 
 
-@app.get("/wizard/databias/data/{run_session_id}")
-async def read_item(run_session_id: str) -> WizardInformation:
+@app.get("/wizard/databias/data/{rsid}")
+async def read_item(rsid: str) -> WizardInformation:
     sample_data = {
-        "uuid": run_session_id,
+        "uuid": rsid,
         "name": "John",
         "group": "Group A",
         "loader": {"id" : "1", "name" : "CSV Loader"},

@@ -40,7 +40,7 @@ services:
     networks:
       keycloak:
         aliases:
-          - keycloak.mammoth.toolkit
+          - keycloak.localtest.me
     ports:
       - "8080:8080"
   
@@ -57,7 +57,7 @@ services:
       keycloak: {}
       krakend:
         aliases:
-          - krakend.mammoth.toolkit
+          - krakend.localtest.me
           
   api:
     build:
