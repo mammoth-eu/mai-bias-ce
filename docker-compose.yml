@@ -20,7 +20,7 @@ services:
       POSTGRES_DB: "${KEYCLOAK_POSTGRES_DATABASE}"
     networks:
       - keycloak
-      
+
   keycloak:
     build: keycloak
     restart: unless-stopped
@@ -43,8 +43,8 @@ services:
           - keycloak.localtest.me
     ports:
       - "8080:8080"
-  
-  
+
+
   krakend:
     image: devopsfaith/krakend:watch
     command: "run -d -c /etc/krakend/krakend.json"
@@ -53,12 +53,12 @@ services:
     restart: unless-stopped
     ports:
       - 8081:8080
-    networks:      
+    networks:
       keycloak: {}
       krakend:
         aliases:
           - krakend.localtest.me
-          
+
   api:
     build:
       context: ./api
@@ -66,5 +66,5 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"
-    networks:           
-      krakend: {}       
+    networks:
+      krakend: {}

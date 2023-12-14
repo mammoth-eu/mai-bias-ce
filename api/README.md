@@ -1,4 +1,4 @@
-# MAMMOth Configuration Engine Module 
+# MAMMOth Configuration Engine Module
 
 ## About
 

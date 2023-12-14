@@ -1,6 +1,5 @@
-from fastapi import FastAPI, Query, Path, Body, Header, status, Form, Depends
-from enum import Enum
-from pydantic import BaseModel, HttpUrl
+from fastapi import FastAPI, Header
+from pydantic import BaseModel
 from typing import Annotated
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -29,13 +28,16 @@ app.add_middleware(
 
 # Models
 
+
 class Loader(BaseModel):
     id: int
     value: str
 
+
 class Domain(BaseModel):
     id: int
     value: str
+
 
 class WizardInformation(BaseModel):
     uuid: str
@@ -45,6 +47,7 @@ class WizardInformation(BaseModel):
     domain: Domain | None = None
     path: str | None = None
 
+
 # Routes
 
 
@@ -52,25 +55,38 @@ class WizardInformation(BaseModel):
 async def root():
     return {"message": "Hello World"}
 
+
 @app.get("/__health")
-async def root():
+async def health_check():
     return {"status": "ok"}
-    
+
+
 @app.get("/keycloak-protected")
-async def protected(Authorization: Annotated[str, Header()], x_user_id: Annotated[str, Header()],
-                    x_user_name: Annotated[str, Header()], x_user_email: Annotated[str, Header()]):
-    return {"message": "Hello World", "authorization" : Authorization,
-            "id": x_user_id, "name": x_user_name, "email": x_user_email}
-
-
-@app.get("/wizard/databias/data/{rsid}")
-async def read_item(rsid: str) -> WizardInformation:
-    sample_data = {
-        "uuid": rsid,
-        "name": "John",
-        "group": "Group A",
-        "loader": {"id" : "1", "name" : "CSV Loader"},
-        "domain": {"id" : "1", "name" : "Financial"},
-        "path": "http://www.sampleurl.com"
+async def protected(
+    Authorization: Annotated[str, Header()],
+    x_user_id: Annotated[str, Header()],
+    x_user_name: Annotated[str, Header()],
+    x_user_email: Annotated[str, Header()],
+):
+    return {
+        "message": "Hello World",
+        "authorization": Authorization,
+        "id": x_user_id,
+        "name": x_user_name,
+        "email": x_user_email,
     }
-    return sample_data
+
+
+@app.get("/wizard/databias/data/{rsid}", response_model=WizardInformation)
+async def read_item(rsid: str):
+    domain = Domain(id=1, value="Financial")
+    loader = Loader(id=1, value="CSV Loader")
+    result = WizardInformation(
+        uuid=rsid,
+        name="John",
+        group="Group A",
+        loader=loader,
+        domain=domain,
+        path="http://www.sampleurl.com",
+    )
+    return result
