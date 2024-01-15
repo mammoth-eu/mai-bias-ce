@@ -1,6 +1,31 @@
 {
   "version": 3,
   "timeout": "60s",
+  "extra_config": {
+    "router": {
+      "auto_options": true
+    },
+    "security/cors": {
+      "allow_origins": [
+        "http://localhost:5173"
+      ],
+      "allow_methods": [
+        "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"
+      ],
+      "expose_headers": [
+        "Content-Length",
+        "Content-Type"
+      ],
+      "allow_headers": [
+        "Origin",
+        "Authorization",
+        "Content-Type",
+        "Accept-Language"
+      ],
+      "max_age": "12h",
+      "debug": true
+    }
+  },
   "endpoints":[
   {
     "endpoint": "/keycloak-protected",

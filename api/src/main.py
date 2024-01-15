@@ -1,7 +1,6 @@
 from fastapi import FastAPI, Header
 from pydantic import BaseModel
 from typing import Annotated
-from fastapi.middleware.cors import CORSMiddleware
 
 # Please note that this file is just a working sample of some of FastApi capabilities
 # For bigger apps, the suggested file structure is provided at:
@@ -11,41 +10,59 @@ from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
 
-origins = [
-    "http://localhost",
-    "http://localhost:8080",
-    "http://api:8080",
-]
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# origins = [
+#     "http://localhost",
+#     "http://localhost:8080",
+#     "http://api:8080",
+# ]
+#
+# app.add_middleware(
+#     CORSMiddleware,
+#     allow_origins=origins,
+#     allow_credentials=True,
+#     allow_methods=["*"],
+#     allow_headers=["*"],
+# )
 
 
 # Models
 
 
 class Loader(BaseModel):
-    id: int
+    id: str
     value: str
 
 
 class Domain(BaseModel):
-    id: int
+    id: str
     value: str
 
 
-class WizardInformation(BaseModel):
-    uuid: str
+class Metric(BaseModel):
+    id: str
+    value: str
+
+
+class Selections(BaseModel):
+    uuid: str | None = None
     name: str | None = None
     group: str | None = None
-    loader: Loader | None = None
-    domain: Domain | None = None
-    path: str | None = None
+    loader: str | None = None
+    domain: str | None = None
+    metrics: list[str] | None = None
+    url_data: str | None = None
+    url_model: str | None = None
+
+
+class Data(BaseModel):
+    loaders: list[Loader] | None = None
+    domains: list[Domain] | None = None
+    metrics: list[Metric] | None = None
+
+
+class WizardInformation(BaseModel):
+    selections: Selections | None = None
+    data: Data | None = None
 
 
 # Routes
@@ -79,14 +96,26 @@ async def protected(
 
 @app.get("/wizard/databias/data/{rsid}", response_model=WizardInformation)
 async def read_item(rsid: str):
-    domain = Domain(id=1, value="Financial")
-    loader = Loader(id=1, value="CSV Loader")
-    result = WizardInformation(
+    domain = Domain(id="financial", value="Financial")
+    loader = Loader(id="csv", value="CSV Loader")
+    metric = Metric(id="simple", value="Simple Metric")
+    selection = Selections(
         uuid=rsid,
         name="John",
         group="Group A",
-        loader=loader,
-        domain=domain,
-        path="http://www.sampleurl.com",
+        loader="csv",
+        domain="finance",
+        metrics=["simple"],
+        url_data="http://www.sampleurl.com",
+        url_model="http://www.samplemodelurl.com",
+    )
+    data = Data(
+        loaders=[loader],
+        domains=[domain],
+        metrics=[metric],
+    )
+    result = WizardInformation(
+        selections=selection,
+        data=data,
     )
     return result
