@@ -7,6 +7,7 @@ networks:
 
 volumes:
   keycloak-postgres:
+  api-postgres:
 
 services:
   keycloak-postgres:
@@ -40,7 +41,7 @@ services:
     networks:
       keycloak:
         aliases:
-          - keycloak.localtest.me
+          - keycloak.local.exus.ai
     ports:
       - "8080:8080"
 
@@ -57,7 +58,7 @@ services:
       keycloak: {}
       krakend:
         aliases:
-          - krakend.localtest.me
+          - krakend.local.exus.ai
 
   api:
     build:
@@ -66,5 +67,19 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"
+    depends_on:
+      - api-db
+    networks:
+      krakend: {}
+
+  api-db:
+    image: postgres:14.5-bullseye
+    restart: unless-stopped
+    volumes:
+      - api-postgres:/var/lib/apipostgresql/data
+    environment:
+      POSTGRES_USER: "${API_POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${API_POSTGRES_PASSWORD}"
+      POSTGRES_DB: "${API_POSTGRES_DATABASE}"
     networks:
       krakend: {}

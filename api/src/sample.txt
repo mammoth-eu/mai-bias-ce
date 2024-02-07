@@ -1,0 +1,9 @@
+marital
+rital
+sex
+status
+gender
+ou
+age
+bus
+car

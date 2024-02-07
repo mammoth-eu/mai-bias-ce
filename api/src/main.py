@@ -1,21 +1,21 @@
+import os
+
 from fastapi import FastAPI, Header
 from pydantic import BaseModel
 from typing import Annotated
-
-# Please note that this file is just a working sample of some of FastApi capabilities
-# For bigger apps, the suggested file structure is provided at:
-# https://fastapi.tiangolo.com/tutorial/bigger-applications/
-# FastAPI resources at: https://fastapi.tiangolo.com
-
+from dotenv import load_dotenv
+from sqlalchemy import create_engine
 
 app = FastAPI()
 
+
 # origins = [
 #     "http://localhost",
+#     "http://localhost:5173",
 #     "http://localhost:8080",
 #     "http://api:8080",
 # ]
-#
+
 # app.add_middleware(
 #     CORSMiddleware,
 #     allow_origins=origins,
@@ -30,31 +30,44 @@ app = FastAPI()
 
 class Loader(BaseModel):
     id: str
-    value: str
+    name: str
+    description: str
+    parameter_info: str | None
+    parameter_default: dict | None
+
+
+class LoaderSelection(BaseModel):
+    id: str
+    parameters_value: dict | None
 
 
 class Domain(BaseModel):
     id: str
-    value: str
+    name: str
 
 
 class Metric(BaseModel):
     id: str
-    value: str
+    name: str
 
 
 class Selections(BaseModel):
     uuid: str | None = None
     name: str | None = None
     group: str | None = None
-    loader: str | None = None
+    attributes: list[str] | None = None
+    ai_model_loader: LoaderSelection | None = None
+    data_loader: LoaderSelection | None = None
     domain: str | None = None
     metrics: list[str] | None = None
+    metrics_parameters_value: list[str] | None = None
     url_data: str | None = None
     url_model: str | None = None
+    attributes: list [str] | None = None
 
 
 class Data(BaseModel):
+    attributes: list [str] | None = None
     loaders: list[Loader] | None = None
     domains: list[Domain] | None = None
     metrics: list[Metric] | None = None
@@ -78,6 +91,23 @@ async def health_check():
     return {"status": "ok"}
 
 
+@app.get("/check-db")
+def check_db():
+    load_dotenv()
+    db_user: str = os.getenv("API_POSTGRES_USER")
+    db_pass: str = os.getenv("API_POSTGRES_PASSWORD")
+    db_name: str = os.getenv("API_POSTGRES_DATABASE")
+    db_host: str = os.getenv("API_POSTGRES_HOST")
+    db_port: str = os.getenv("API_POSTGRES_PORT")
+    engine = create_engine(
+        f"postgresql+psycopg2://{db_user}:{db_pass}@{db_host}:{db_port}/{db_name}"
+    )
+    if engine is not None:
+        return {"message": "DB check ok"}
+    else:
+        return {"message": "DB check NOT ok"}
+
+
 @app.get("/keycloak-protected")
 async def protected(
     Authorization: Annotated[str, Header()],
@@ -94,23 +124,32 @@ async def protected(
     }
 
 
-@app.get("/wizard/databias/data/{rsid}", response_model=WizardInformation)
-async def read_item(rsid: str):
-    domain = Domain(id="financial", value="Financial")
-    loader = Loader(id="csv", value="CSV Loader")
-    metric = Metric(id="simple", value="Simple Metric")
+@app.get("/wizard/databias/data/{uuid}", response_model=WizardInformation)
+async def read_item(uuid: str):
+    domain = Domain(id="financial", name="Financial")
+    data_loader = Loader(id="csv", name="CSV Loader", description="CSV data loader",
+                         parameter_info="None", parameter_default={})
+    ai_model_loader = Loader(id="onnx", name="ONNX Loader", description="ONNX model loader",
+                             parameter_info="None", parameter_default={})
+    metric = Metric(id="simple", name="Simple Metric")
+    selected_data_loader = LoaderSelection(id="csv", parameters_value={})
+    selected_model_loader = LoaderSelection(id="onnx", parameters_value={"on_bad_lines" : "skip", "delimiter" : ";"})
     selection = Selections(
-        uuid=rsid,
-        name="John",
+        uuid=uuid,
+        name="Fairness Analysis",
         group="Group A",
-        loader="csv",
+        attributes=["age", "sex"],
+        data_loader=selected_data_loader,
+        ai_model_loader=selected_model_loader,
         domain="finance",
         metrics=["simple"],
+        metrics_parameters_value=[],
         url_data="http://www.sampleurl.com",
         url_model="http://www.samplemodelurl.com",
     )
     data = Data(
-        loaders=[loader],
+        attributes=["age", "sex", "race"],
+        loaders=[data_loader, ai_model_loader],
         domains=[domain],
         metrics=[metric],
     )

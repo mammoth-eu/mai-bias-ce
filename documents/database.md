@@ -19,7 +19,8 @@ erDiagram
         string uuid PK "UUID"
         string name
         string group
-        string loaderId "Selected loader"
+        string dataLoaderId "Selected data loader"
+        string modelLoaderId "Selected model loader"
         string domainId "Selected domain"
         string[] metricId "Selected metrics"
         string dataUri "Datasource URL"
@@ -29,23 +30,32 @@ erDiagram
 
     }
 
-    COMPONENTTYPE {
-        string type PK "loader/bias"
+    COMPONENT_TYPE {
+        string type PK "loader_data/loader_model/bias"
     }
 
     COMPONENT {
         string id PK
+        string name
+        string description
+        string parameterInfo
         string type
-        string label
+        string inputType
+        string outputType
+    }
+
+    INPUT_OUTPUT_TYPE {
+        string id PK
     }
 
     DOMAIN {
         string id PK
-        string label
+        string name
     }
 
     USER ||--o{ CONFIGURATION : has
     CONFIGURATION }|..|{ COMPONENT : has
     CONFIGURATION }|--|| DOMAIN : has
-    COMPONENT }o--|| COMPONENTTYPE : has
+    COMPONENT }o--|| COMPONENT_TYPE : has
+    COMPONENT ||--o{ INPUT_OUTPUT_TYPE : has
 ```
