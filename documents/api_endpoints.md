@@ -35,9 +35,11 @@ First version sample json message
     },
     "domain": "finance",
     "metrics": [
-      "simple"
-    ],
-    "metrics_parameters_value": []
+      {
+        "id": "simple",
+        "parameters_value": ""
+      }
+    ]
   },
   "data": {
     "attributes": [
@@ -64,12 +66,94 @@ First version sample json message
     "metrics": [
       {
         "id": "simple",
-        "name": "Simple Metric"
+        "name": "Simple Metric",
+        "description": "A metric that does simple bias analysis",
+        "parameter_info": "No parameters",
+        "parameter_default": "{}"
       }
     ]
   }
 }
 ```
+
+Actual response from API endpoint:
+
+Please note that in the available loaders section the proper loaders will be included per wizard page. Data for dataset
+step and model for model step.
+
+```json
+{
+  "selections": {
+    "uuid": "543256435243-53425435-423534",
+    "name": "Fairness Analysis",
+    "group": "Group A",
+    "attributes": [
+      "age",
+      "sex"
+    ],
+    "ai_model_loader": {
+      "id": "onnx",
+      "parameters_value": {
+        "on_bad_lines": "skip",
+        "delimiter": ";"
+      }
+    },
+    "data_loader": {
+      "id": "csv",
+      "parameters_value": {}
+    },
+    "domain": "finance",
+    "metrics": [
+      {
+        "id": "simple",
+        "parameters_value": {}
+      }
+    ],
+    "url_data": "http://www.sampleurl.com",
+    "url_model": "http://www.samplemodelurl.com"
+  },
+  "data": {
+    "attributes": [
+      "age",
+      "sex",
+      "race"
+    ],
+    "loaders": [
+      {
+        "id": "csv",
+        "name": "CSV Loader",
+        "description": "CSV data loader",
+        "parameter_info": "None",
+        "parameter_default": {}
+      },
+      {
+        "id": "onnx",
+        "name": "ONNX Loader",
+        "description": "ONNX model loader",
+        "parameter_info": "None",
+        "parameter_default": {}
+      }
+    ],
+    "domains": [
+      {
+        "id": "financial",
+        "name": "Financial"
+      }
+    ],
+    "metrics": [
+      {
+        "id": "simple",
+        "name": "Simple Metric",
+        "description": "Simple Bias metric",
+        "parameter_info": "None",
+        "parameter_default": {}
+      }
+    ]
+  }
+}
+
+```
+
 
 Next version sample Json Message (heavy draft)
 

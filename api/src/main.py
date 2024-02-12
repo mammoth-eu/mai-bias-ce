@@ -28,7 +28,7 @@ app = FastAPI()
 # Models
 
 
-class Loader(BaseModel):
+class Component(BaseModel):
     id: str
     name: str
     description: str
@@ -36,7 +36,7 @@ class Loader(BaseModel):
     parameter_default: dict | None
 
 
-class LoaderSelection(BaseModel):
+class ComponentSelection(BaseModel):
     id: str
     parameters_value: dict | None
 
@@ -46,31 +46,25 @@ class Domain(BaseModel):
     name: str
 
 
-class Metric(BaseModel):
-    id: str
-    name: str
-
-
 class Selections(BaseModel):
     uuid: str | None = None
     name: str | None = None
     group: str | None = None
     attributes: list[str] | None = None
-    ai_model_loader: LoaderSelection | None = None
-    data_loader: LoaderSelection | None = None
+    ai_model_loader: ComponentSelection | None = None
+    data_loader: ComponentSelection | None = None
     domain: str | None = None
-    metrics: list[str] | None = None
-    metrics_parameters_value: list[str] | None = None
+    metrics: list[ComponentSelection] | None = None
     url_data: str | None = None
     url_model: str | None = None
-    attributes: list [str] | None = None
+    attributes: list[str] | None = None
 
 
 class Data(BaseModel):
     attributes: list [str] | None = None
-    loaders: list[Loader] | None = None
+    loaders: list[Component] | None = None
     domains: list[Domain] | None = None
-    metrics: list[Metric] | None = None
+    metrics: list[Component] | None = None
 
 
 class WizardInformation(BaseModel):
@@ -127,13 +121,15 @@ async def protected(
 @app.get("/wizard/databias/data/{uuid}", response_model=WizardInformation)
 async def read_item(uuid: str):
     domain = Domain(id="financial", name="Financial")
-    data_loader = Loader(id="csv", name="CSV Loader", description="CSV data loader",
-                         parameter_info="None", parameter_default={})
-    ai_model_loader = Loader(id="onnx", name="ONNX Loader", description="ONNX model loader",
-                             parameter_info="None", parameter_default={})
-    metric = Metric(id="simple", name="Simple Metric")
-    selected_data_loader = LoaderSelection(id="csv", parameters_value={})
-    selected_model_loader = LoaderSelection(id="onnx", parameters_value={"on_bad_lines" : "skip", "delimiter" : ";"})
+    data_loader = Component(id="csv", name="CSV Loader", description="CSV data loader",
+                            parameter_info="None", parameter_default={})
+    ai_model_loader = Component(id="onnx", name="ONNX Loader", description="ONNX model loader",
+                                parameter_info="None", parameter_default={})
+    metric = Component(id="simple", name="Simple Metric", description="Simple Bias metric",
+                       parameter_info="None", parameter_default={})
+    selected_data_loader = ComponentSelection(id="csv", parameters_value={})
+    selected_model_loader = ComponentSelection(id="onnx", parameters_value={"on_bad_lines" : "skip", "delimiter" : ";"})
+    selected_metric = ComponentSelection(id="simple", parameters_value={})
     selection = Selections(
         uuid=uuid,
         name="Fairness Analysis",
@@ -142,8 +138,7 @@ async def read_item(uuid: str):
         data_loader=selected_data_loader,
         ai_model_loader=selected_model_loader,
         domain="finance",
-        metrics=["simple"],
-        metrics_parameters_value=[],
+        metrics=[selected_metric],
         url_data="http://www.sampleurl.com",
         url_model="http://www.samplemodelurl.com",
     )
