@@ -1,0 +1,18 @@
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+name = "mammoth-file-handlers"
+version = "0.1.0"
+description = "Handlers for YAML files"
+authors = ["Giorgos Nomikos <gnom@exus.ai>"]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.11"
+pyyaml = "^6.0.1"
+pydantic = "^2.6.4"
+psycopg2-binary = "^2.9.9"
+load-dotenv = "^0.1.0"
+sqlalchemy = "^2.0.28"

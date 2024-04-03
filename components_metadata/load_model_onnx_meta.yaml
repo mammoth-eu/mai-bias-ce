@@ -11,5 +11,6 @@ component_type: LOADER_MODEL
 
 # Compatibility
 input_types:
+  - CSVDataset
 output_types:
   - ONNXModel

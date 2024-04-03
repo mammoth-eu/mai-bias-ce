@@ -44,6 +44,8 @@ services:
           - keycloak.local.exus.ai
     ports:
       - "8080:8080"
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json
 
 
   krakend:
@@ -71,15 +73,32 @@ services:
       - api-db
     networks:
       krakend: {}
+    volumes:
+      - ./components_metadata:/var/lib/components_metadata
+      - ./domains_metadata:/var/lib/domains_metadata
+    extra_hosts:
+      - host.docker.internal:host-gateway
 
   api-db:
-    image: postgres:14.5-bullseye
+    image: postgres:16.1-bookworm
     restart: unless-stopped
+    ports:
+      - "${API_POSTGRES_PORT}:5432"
     volumes:
       - api-postgres:/var/lib/apipostgresql/data
     environment:
       POSTGRES_USER: "${API_POSTGRES_USER}"
       POSTGRES_PASSWORD: "${API_POSTGRES_PASSWORD}"
       POSTGRES_DB: "${API_POSTGRES_DATABASE}"
+    networks:
+      krakend: {}
+
+  adminer:
+    image: adminer:4.8.1-standalone
+    restart: unless-stopped
+    depends_on:
+      - api-db
+    ports:
+      - 8090:8080
     networks:
       krakend: {}

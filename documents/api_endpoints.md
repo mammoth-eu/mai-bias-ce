@@ -10,102 +10,165 @@ interface, front end website.
 - GET /wizard/databias/attributes/{uuid}
 - GET /wizard/databias/metric/{uuid}
 - GET /wizard/databias/overview/{uuid}
+- GET /wizard/databias/submit/{uuid}
+- GET /wizard/databias/results/{uuid}
+- GET /wizard/databias/runs
+- POST /wizard/store/{uuid}
 
 First version sample json message
+
+### Response examples
+
+GET /wizard/databias/model/{uuid}
 
 ```json
 {
   "selections": {
-    "uuid": "13dbdd16-c5c5-4e93-87af-028289734d73",
-    "name": "Fairness Analysis",
+    "uuid": "1a674452-a6ca-4c57-a5a2-4d30b12cfd55",
+    "name": "Fairness Analysis 2",
     "group": "Group A",
-    "url_data": "http://www.sampleurl.com",
-    "url_model": "http://www.samplemodelurl.com",
     "attributes": [
       "age",
-      "gender"
+      "sex"
     ],
-    "data_loader": {
-      "id": "csv",
-      "parameters_value": "{\"on_bad_lines\" : \"skip\", \"delimiter\" : \";\"}"
+    "loader_model": {
+      "id": "loader_onnx",
+      "parameters_value": {}
     },
-    "model_loader": {
-      "id": "onnx",
-      "parameters_value": ""
+    "loader_data": {
+      "id": "loader_csvdataset",
+      "parameters_value": {
+        "on_bad_lines": "skip",
+        "delimiter": ";"
+      }
     },
     "domain": "finance",
     "metrics": [
       {
-        "id": "simple",
-        "parameters_value": ""
+        "id": "metric_fairdemo",
+        "parameters_value": {}
       }
-    ]
+    ],
+    "url_data": "http://www.sampleurl.com",
+    "url_model": "http://www.samplemodelurl.com"
   },
   "data": {
-    "attributes": [
-      "age",
-      "gender",
-      "race",
-      "religion"
-    ],
     "loaders": [
       {
-        "id": "csv",
-        "name": "CSV Loader",
-        "description": "Loads a CSV dataset",
-        "parameter_info": "on_bad_lines, supported values {‘error’, ‘warn’, ‘skip’} default 'skip'\n delimiter, default ','.\n Please note that the options should be provided in the following form: {\"on_bad_lines\" : \"skip\", \"delimiter\" : \";\"}",
-        "parameter_default": "{\"on_bad_lines\" : \"skip\", \"delimiter\" : \";\"}"
-      }
-    ],
-    "domains": [
-      {
-        "id": "financial",
-        "name": "Financial"
-      }
-    ],
-    "metrics": [
-      {
-        "id": "simple",
-        "name": "Simple Metric",
-        "description": "A metric that does simple bias analysis",
-        "parameter_info": "No parameters",
-        "parameter_default": "{}"
+        "id": "loader_onnx",
+        "name": "ONNX model Loader",
+        "description": "Loads an ONNX model from a file available at a URL",
+        "file_name": "load_model_onnx",
+        "parameter_info": "No parameters needed.",
+        "parameter_default": {},
+        "component_type": "LOADER_MODEL",
+        "input_types": [
+          "CSVDataset"
+        ],
+        "output_types": [
+          "ONNXModel"
+        ]
       }
     ]
   }
 }
 ```
 
-Actual response from API endpoint:
-
-Please note that in the available loaders section the proper loaders will be included per wizard page. Data for dataset
-step and model for model step.
+GET /wizard/databias/data/{uuid}
 
 ```json
 {
   "selections": {
-    "uuid": "543256435243-53425435-423534",
-    "name": "Fairness Analysis",
+    "uuid": "1a674452-a6ca-4c57-a5a2-4d30b12cfd55",
+    "name": "Fairness Analysis 2",
     "group": "Group A",
     "attributes": [
       "age",
       "sex"
     ],
-    "ai_model_loader": {
-      "id": "onnx",
+    "loader_model": {
+      "id": "loader_onnx",
+      "parameters_value": {}
+    },
+    "loader_data": {
+      "id": "loader_csvdataset",
       "parameters_value": {
         "on_bad_lines": "skip",
         "delimiter": ";"
       }
     },
-    "data_loader": {
-      "id": "csv",
+    "domain": "finance",
+    "metrics": [
+      {
+        "id": "metric_fairdemo",
+        "parameters_value": {}
+      }
+    ],
+    "url_data": "http://www.sampleurl.com",
+    "url_model": "http://www.samplemodelurl.com"
+  },
+  "data": {
+    "loaders": [
+      {
+        "id": "loader_csvdataset",
+        "name": "CSV Loader (CSVDataset)",
+        "description": "Loads a CSV dataset",
+        "file_name": "load_data_csv",
+        "parameter_info": "on_bad_lines, supported values {‘error’, ‘warn’, ‘skip’} default 'skip'\n delimiter, default ','.\n Please note that the options should be provided in the following form: {\"on_bad_lines\" : \"skip\", \"delimiter\" : \";\"}",
+        "parameter_default": {
+          "on_bad_lines": "skip",
+          "delimiter": ";"
+        },
+        "component_type": "LOADER_DATA",
+        "input_types": [],
+        "output_types": [
+          "CSVDataset"
+        ]
+      }
+    ],
+    "domains": [
+      {
+        "id": "images",
+        "name": "Face recognition",
+        "attributes": []
+      },
+      {
+        "id": "finance",
+        "name": "Finance",
+        "attributes": []
+      }
+    ]
+  }
+}
+```
+
+GET /wizard/databias/attributes/{uuid}
+
+```json
+{
+  "selections": {
+    "uuid": "1a674452-a6ca-4c57-a5a2-4d30b12cfd55",
+    "name": "Fairness Analysis 2",
+    "group": "Group A",
+    "attributes": [
+      "age",
+      "sex"
+    ],
+    "loader_model": {
+      "id": "loader_onnx",
       "parameters_value": {}
+    },
+    "loader_data": {
+      "id": "loader_csvdataset",
+      "parameters_value": {
+        "on_bad_lines": "skip",
+        "delimiter": ";"
+      }
     },
     "domain": "finance",
     "metrics": [
       {
-        "id": "simple",
+        "id": "metric_fairdemo",
         "parameters_value": {}
       }
     ],
@@ -114,107 +177,243 @@ step and model for model step.
   },
   "data": {
     "attributes": [
-      "age",
-      "sex",
-      "race"
-    ],
-    "loaders": [
-      {
-        "id": "csv",
-        "name": "CSV Loader",
-        "description": "CSV data loader",
-        "parameter_info": "None",
-        "parameter_default": {}
-      },
-      {
-        "id": "onnx",
-        "name": "ONNX Loader",
-        "description": "ONNX model loader",
-        "parameter_info": "None",
-        "parameter_default": {}
-      }
-    ],
-    "domains": [
-      {
-        "id": "financial",
-        "name": "Financial"
-      }
-    ],
-    "metrics": [
-      {
-        "id": "simple",
-        "name": "Simple Metric",
-        "description": "Simple Bias metric",
-        "parameter_info": "None",
-        "parameter_default": {}
-      }
+      "Language",
+      "Occupation",
+      "Nationality",
+      "Marital Status",
+      "Gender",
+      "Birth Date",
+      "Identification Type",
+      "Country of Residence",
+      "Is Bankrupt",
+      "Bankrupt Date"
     ]
   }
 }
-
 ```
 
-
-Next version sample Json Message (heavy draft)
+GET /wizard/databias/metric/{uuid}
 
 ```json
 {
   "selections": {
-    "uuid": "13dbdd16-c5c5-4e93-87af-028289734d73",
-    "name": "Fairness Analysis",
+    "uuid": "1a674452-a6ca-4c57-a5a2-4d30b12cfd55",
+    "name": "Fairness Analysis 2",
     "group": "Group A",
-    "data_loader": {
-      "id": "csv",
-      "parameters": [
-        {
-          "name": "on_bad_lines",
-          "value": "skip"
-        }
-      ]
+    "attributes": [
+      "age",
+      "sex"
+    ],
+    "loader_model": {
+      "id": "loader_onnx",
+      "parameters_value": {}
     },
-    "model_loader": {
-      "name": "onnx",
-      "parameters": []
+    "loader_data": {
+      "id": "loader_csvdataset",
+      "parameters_value": {
+        "on_bad_lines": "skip",
+        "delimiter": ";"
+      }
     },
     "domain": "finance",
     "metrics": [
-      "simple"
+      {
+        "id": "metric_fairdemo",
+        "parameters_value": {}
+      }
     ],
     "url_data": "http://www.sampleurl.com",
     "url_model": "http://www.samplemodelurl.com"
   },
   "data": {
-    "loaders": [
-      {
-        "id": "csv",
-        "name": "CSV Loader",
-        "parameters": [
-          {
-            "name": "on_bad_lines",
-            "value": [
-              "skip",
-              "stop"
-            ]
-          },
-          {
-            "name": "delimiter",
-            "value": []
-          }
-        ]
-      }
-    ],
-    "domains": [
-      {
-        "id": "financial",
-        "name": "Financial"
-      }
-    ],
     "metrics": [
       {
-        "id": "simple",
-        "name": "Simple Metric"
+        "id": "metric_fairdemo",
+        "name": "Fairbench Analysis",
+        "description": "Does fairbench analysis on CSVDataset and an ONNX model",
+        "file_name": "do_metric_fb",
+        "parameter_info": "No parameters needed.",
+        "parameter_default": {},
+        "component_type": "METRIC",
+        "input_types": [
+          "CSVDataset",
+          "ONNXModel"
+        ],
+        "output_types": []
       }
     ]
   }
 }
+```
+
+GET /wizard/databias/overview/{uuid}
+
+```json
+{
+  "selections": {
+    "uuid": "1a674452-a6ca-4c57-a5a2-4d30b12cfd55",
+    "name": "Fairness Analysis 2",
+    "group": "Group A",
+    "attributes": [
+      "age",
+      "sex"
+    ],
+    "loader_model": {
+      "id": "loader_onnx",
+      "parameters_value": {}
+    },
+    "loader_data": {
+      "id": "loader_csvdataset",
+      "parameters_value": {
+        "on_bad_lines": "skip",
+        "delimiter": ";"
+      }
+    },
+    "domain": "finance",
+    "metrics": [
+      {
+        "id": "metric_fairdemo",
+        "parameters_value": {}
+      }
+    ],
+    "url_data": "http://www.sampleurl.com",
+    "url_model": "http://www.samplemodelurl.com"
+  }
+}
+```
+
+GET /wizard/databias/submit/{uuid}
+
+```json
+{
+  "selections": {
+    "uuid": "1a674452-a6ca-4c57-a5a2-4d30b12cfd58",
+    "name": "Fairness Analysis 1",
+    "group": "Group B",
+    "run_id": "54b68553-6a54-428f-aec0-658d520fa1f2",
+    "run_type": "MODEL_BIAS",
+    "attributes": [
+      "age",
+      "sex"
+    ],
+    "loader_model": {
+      "id": "loader_onnx",
+      "parameters_value": {}
+    },
+    "loader_data": {
+      "id": "loader_csvdataset",
+      "parameters_value": {
+        "on_bad_lines": "skip",
+        "delimiter": ";"
+      }
+    },
+    "domain": "finance",
+    "metrics": [
+      {
+        "id": "metric_fairdemo",
+        "parameters_value": {}
+      }
+    ],
+    "url_data": "http://www.sampleurl.com",
+    "url_model": "http://www.samplemodelurl.com"
+  }
+}
+```
+
+GET /wizard/databias/results/{uuid}
+
+```json
+{
+  "selections": {
+    "uuid": "1a674452-a6ca-4c57-a5a2-4d30b12cfd58",
+    "name": "Fairness Analysis 1",
+    "group": "Group B",
+    "run_id": "54b68553-6a54-428f-aec0-658d520fa1f2",
+    "run_type": "MODEL_BIAS",
+    "attributes": [
+      "age",
+      "sex"
+    ],
+    "loader_model": {
+      "id": "loader_onnx",
+      "parameters_value": {}
+    },
+    "loader_data": {
+      "id": "loader_csvdataset",
+      "parameters_value": {
+        "on_bad_lines": "skip",
+        "delimiter": ";"
+      }
+    },
+    "domain": "finance",
+    "metrics": [
+      {
+        "id": "metric_fairdemo",
+        "parameters_value": {}
+      }
+    ],
+    "url_data": "http://www.sampleurl.com",
+    "url_model": "http://www.samplemodelurl.com",
+    "run_artifacts": [
+      "http://kfp.local.exus.ai:8010/artifacts/minio/mlpipeline/v2/artifacts/fairdemo-pipeline-new/0c9df7a2-7dcd-447f-8338-1df289453c27/new-metric/output"
+    ]
+  }
+}
+```
+
+GET /wizard/databias/runs
+
+```json
+{
+    "runs": [
+        {
+            "group": "Group B",
+            "name": "Fairness Analysis 1",
+            "run_end_time": "2024-03-29T15:27:17",
+            "run_id": "d74494f0-e65e-46e4-b747-0e4622758763",
+            "run_start_time": "2024-03-29T15:26:04",
+            "run_status": "Succeeded",
+            "run_type": "MODEL_BIAS",
+            "uuid": "1a674452-a6ca-4c57-a5a2-4d30b12cfd58"
+        }
+    ]
+}
+```
+
+### Request examples
+
+POST /wizard/store/{uuid}
+
+Example of the body of the message
+
+```json
+ {
+    "uuid": "1a674452-a6ca-4c57-a5a2-4d30b12cfd58",
+    "name": "Fairness Analysis 1",
+    "group": "Group B",
+    "attributes": [
+      "age",
+      "sex"
+    ],
+    "loader_model": {
+      "id": "loader_onnx",
+      "parameters_value": {}
+    },
+    "loader_data": {
+      "id": "loader_csvdataset",
+      "parameters_value": {
+        "on_bad_lines": "skip",
+        "delimiter": ";"
+      }
+    },
+    "domain": "finance",
+    "metrics": [
+      {
+        "id": "metric_fairdemo",
+        "parameters_value": {}
+      }
+    ],
+    "url_data": "http://www.sampleurl.com",
+    "url_model": "http://www.samplemodelurl.com"
+  }
 ```

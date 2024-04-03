@@ -1,0 +1,214 @@
+# PIPELINE DEFINITION
+# Name: fairdemo-pipeline-new
+# Inputs:
+#    loader_data_params: dict [Default: {}]
+#    loader_model_params: dict [Default: {}]
+#    metric_fairbench_params: dict [Default: {}]
+#    sensitive_attributes: list [Default: []]
+#    url_to_csv: str
+#    url_to_model: str
+components:
+  comp-data-csv:
+    executorLabel: exec-data-csv
+    inputDefinitions:
+      parameters:
+        parameters:
+          defaultValue:
+            categorical: []
+            delimiter: ','
+            labels: ''
+            numeric: []
+            on_bad_lines: skip
+          isOptional: true
+          parameterType: STRUCT
+        path:
+          parameterType: STRING
+    outputDefinitions:
+      artifacts:
+        output:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+      parameters:
+        Output:
+          parameterType: STRING
+  comp-model-onnx:
+    executorLabel: exec-model-onnx
+    inputDefinitions:
+      parameters:
+        parameters:
+          defaultValue: {}
+          isOptional: true
+          parameterType: STRUCT
+        path:
+          parameterType: STRING
+    outputDefinitions:
+      artifacts:
+        output:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+      parameters:
+        Output:
+          parameterType: STRING
+  comp-new-metric:
+    executorLabel: exec-new-metric
+    inputDefinitions:
+      artifacts:
+        dataset:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        model:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+      parameters:
+        parameters:
+          defaultValue: {}
+          isOptional: true
+          parameterType: STRUCT
+        sensitive:
+          parameterType: LIST
+    outputDefinitions:
+      artifacts:
+        output:
+          artifactType:
+            schemaTitle: system.Markdown
+            schemaVersion: 0.0.1
+deploymentSpec:
+  executors:
+    exec-data-csv:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - data_csv
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons'\
+          \ && \"$0\" \"$@\"\n"
+        - python3
+        - -m
+        - kfp.dsl.executor_main
+        image: mammotheu/data_csv:v006
+    exec-model-onnx:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - model_onnx
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons'\
+          \ && \"$0\" \"$@\"\n"
+        - python3
+        - -m
+        - kfp.dsl.executor_main
+        image: mammotheu/model_onnx:v006
+    exec-new-metric:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - new_metric
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons'\
+          \ && \"$0\" \"$@\"\n"
+        - python3
+        - -m
+        - kfp.dsl.executor_main
+        image: mammotheu/new_metric:v007
+pipelineInfo:
+  name: fairdemo-pipeline-new
+root:
+  dag:
+    tasks:
+      data-csv:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-data-csv
+        inputs:
+          parameters:
+            parameters:
+              componentInputParameter: loader_data_params
+            path:
+              componentInputParameter: url_to_csv
+        taskInfo:
+          name: data-csv
+      model-onnx:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-model-onnx
+        inputs:
+          parameters:
+            parameters:
+              componentInputParameter: loader_model_params
+            path:
+              componentInputParameter: url_to_model
+        taskInfo:
+          name: model-onnx
+      new-metric:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-new-metric
+        dependentTasks:
+        - data-csv
+        - model-onnx
+        inputs:
+          artifacts:
+            dataset:
+              taskOutputArtifact:
+                outputArtifactKey: output
+                producerTask: data-csv
+            model:
+              taskOutputArtifact:
+                outputArtifactKey: output
+                producerTask: model-onnx
+          parameters:
+            parameters:
+              componentInputParameter: metric_fairbench_params
+            sensitive:
+              componentInputParameter: sensitive_attributes
+        taskInfo:
+          name: new-metric
+  inputDefinitions:
+    parameters:
+      loader_data_params:
+        defaultValue: {}
+        isOptional: true
+        parameterType: STRUCT
+      loader_model_params:
+        defaultValue: {}
+        isOptional: true
+        parameterType: STRUCT
+      metric_fairbench_params:
+        defaultValue: {}
+        isOptional: true
+        parameterType: STRUCT
+      sensitive_attributes:
+        defaultValue: []
+        isOptional: true
+        parameterType: LIST
+      url_to_csv:
+        parameterType: STRING
+      url_to_model:
+        parameterType: STRING
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.7.0
