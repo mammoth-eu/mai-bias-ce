@@ -15,8 +15,6 @@ class RunResults:
     run_end_time: datetime | None = None
 
 
-# v1_api_run_url = "http://kfp.local.exus.ai:8010/apis/v1beta1/runs/"
-# client_address: str = "http://kfp.local.exus.ai:8010"
 v1_api_run_url = "http://host.docker.internal:8010/apis/v1beta1/runs/"
 client_address: str = "http://host.docker.internal:8010"
 

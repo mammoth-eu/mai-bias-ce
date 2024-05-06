@@ -76,6 +76,7 @@ services:
     volumes:
       - ./components_metadata:/var/lib/components_metadata
       - ./domains_metadata:/var/lib/domains_metadata
+      - ./components_yaml:/var/lib/components_yaml
     extra_hosts:
       - host.docker.internal:host-gateway
 

@@ -84,23 +84,12 @@ association_comp_in_out_table = Table(
 )
 
 
-# association_comp_out_table = Table(
-#     "association_comp_out_table",
-#     Base.metadata,
-#     Column("component_id", ForeignKey("component.id")),
-#     Column("in_out_type_id", ForeignKey("in_out_types.id")),
-# )
-
-
 class User(Base):
     __tablename__ = "user"
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     username: Mapped[str] = mapped_column(String(50), unique=True)
     user_auth_id: Mapped[str] = mapped_column(String(100))
     email: Mapped[str] = mapped_column(String(70))
-    configurations: Mapped[List["Configuration"]] = relationship(
-        back_populates="user", cascade="all, delete-orphan"
-    )
     wizard_options: Mapped[List["WizardOptions"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
@@ -120,31 +109,6 @@ class WizardOptions(Base):
     user: Mapped["User"] = relationship(back_populates="wizard_options")
 
 
-class Configuration(Base):
-    __tablename__ = "configuration"
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    conf_id: Mapped[uuid.UUID] = mapped_column(
-        types.Uuid, unique=True, default=uuid.uuid4
-    )
-    name: Mapped[str] = mapped_column(String(100))
-    group: Mapped[str] = mapped_column(String(100))
-    data_uri: Mapped[str] = mapped_column(String(512))
-    model_uri: Mapped[str] = mapped_column(String(512))
-    sensitive_attributes: Mapped[dict | list] = mapped_column(
-        MutableDict.as_mutable(JSONEncodedDict), nullable=False, default=[]
-    )
-    run_parameters: Mapped[dict | list] = mapped_column(
-        MutableDict.as_mutable(JSONEncodedDict), nullable=False, default={}
-    )
-    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
-    domain_id: Mapped[int] = mapped_column(ForeignKey("domain.id"))
-    user: Mapped["User"] = relationship(back_populates="configurations")
-    domain: Mapped["Domain"] = relationship(back_populates="conf_domain")
-    components: Mapped[List["Component"]] = relationship(
-        secondary=association_conf_comp_table
-    )
-
-
 class Domain(Base):
     __tablename__ = "domain"
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -153,7 +117,6 @@ class Domain(Base):
     attributes: Mapped[List["Attributes"]] = relationship(
         back_populates="domain", cascade="all, delete-orphan"
     )
-    conf_domain: Mapped["Configuration"] = relationship(back_populates="domain")
 
 
 class Attributes(Base):
@@ -294,8 +257,9 @@ class ConfigDbHandler:
             )
             return session.scalars(stmt).one_or_none()
 
+    @staticmethod
     def get_in_out_type_with_existing_session(
-        self, session: Session, type_name: str, type_direction: InOutTypesEnum
+            session: Session, type_name: str, type_direction: InOutTypesEnum
     ) -> list[InOutTypes]:
         stmt = select(InOutTypes).where(
             (InOutTypes.name == type_name) & (InOutTypes.type == type_direction)
@@ -325,8 +289,9 @@ class ConfigDbHandler:
                 print(row.InOutTypes.name)
             return db_components
 
+    @staticmethod
     def get_component_by_short_id_with_session(
-        self, session: Session, short_id: str
+            session: Session, short_id: str
     ) -> Component:
         stmt = (
             select(Component)
@@ -338,8 +303,9 @@ class ConfigDbHandler:
         print(db_component)
         return db_component.Component
 
+    @staticmethod
     def get_component_by_short_id_with_session_distinct(
-        self, session: Session, short_id: str
+            session: Session, short_id: str
     ) -> Component:
         stmt = (
             select(Component)
@@ -352,8 +318,9 @@ class ConfigDbHandler:
         print(db_component)
         return db_component.Component
 
+    @staticmethod
     def get_components_by_short_id_with_session(
-        self, session: Session, short_id: str
+            session: Session, short_id: str
     ) -> list[Component]:
         stmt = (
             select(Component)
@@ -368,8 +335,9 @@ class ConfigDbHandler:
             db_components.append(db_component.Component)
         return db_components
 
+    @staticmethod
     def get_component_by_short_id_with_session_and_direction(
-        self, session: Session, short_id: str, direction: InOutTypesEnum
+            session: Session, short_id: str, direction: InOutTypesEnum
     ) -> Component:
         stmt = (
             select(Component)
@@ -544,14 +512,6 @@ class ConfigDbHandler:
                     db_existing_domain.attributes = db_attributes
                     session.commit()
 
-    def add_users(self):
-        users = [
-            User(username="pete", user_auth_id="Peter", email="pete@mail.com"),
-            User(username="tom", user_auth_id="Tomy", email="tomy@mail.com"),
-            User(username="andrew", user_auth_id="Andrew", email="andrew@mail.com"),
-        ]
-        self.insert_users(users)
-
     def add_wizard_options(self, user: User):
         input_user = user
         with Session(self.engine) as session:
@@ -586,25 +546,14 @@ class ConfigDbHandler:
         ]
         self.insert_wizard_options(wizard_options)
 
-    def add_sample_confs(self):
-        self.add_wizard_options_with_user_info(
-            username="seldon", user_auth_id="Seldon", email="seldon@mail.com"
-        )
-        self.add_wizard_options(
-            User(username="seldon", user_auth_id="Seldon", email="seldon@mail.com")
-        )
-        self.add_wizard_options(
-            User(username="andrew", user_auth_id="Andrew", email="andrew@mail.com")
-        )
-
     def get_wizard_options(self) -> list[WizardOptions]:
         with Session(self.engine) as session:
             stmt = select(WizardOptions)
             return session.scalars(stmt).all()
 
-    def get_api_selections(self, uuid: str) -> Selections:
+    def get_api_selections(self, conf_uuid: str) -> Selections:
         with Session(self.engine) as session:
-            stmt = select(WizardOptions).where(WizardOptions.conf_id == uuid)
+            stmt = select(WizardOptions).where(WizardOptions.conf_id == conf_uuid)
             db_existing_wizard_selection = session.scalars(stmt).one_or_none()
             if db_existing_wizard_selection is None:
                 return Selections()
@@ -656,8 +605,6 @@ class ConfigDbHandler:
             )
             db_components = session.execute(stmt)
             print(db_components)
-            # loader_data_components = self.get_component_by_short_id_with_session_distinct(session, loader_data_id)
-            # loader_model_components = self.get_component_by_short_id_with_session_distinct(session, loader_model_id)
             loader_data_component = (
                 self.get_component_by_short_id_with_session_distinct(
                     session, loader_data_id
@@ -675,14 +622,6 @@ class ConfigDbHandler:
             for data_in in loader_data_component.input_outputs:
                 if data_in.type == InOutTypesEnum.OUT:
                     in_types.append(data_in.name)
-            # for loader_model_component in loader_model_components:
-            #     for model_in in loader_model_component.input_outputs:
-            #         if model_in.type == InOutTypesEnum.OUT:
-            #             in_types.append(model_in.name)
-            # for loader_data_component in loader_data_components:
-            #     for data_in in loader_data_component.input_outputs:
-            #         if data_in.type == InOutTypesEnum.OUT:
-            #             in_types.append(data_in.name)
             proper_components = []
             inserted_components = []
             print(f"Input types: {in_types}")
@@ -813,9 +752,9 @@ class ConfigDbHandler:
         print(domain_attributes)
         return domain_attributes
 
-    def submit_selections(self, uuid: str) -> Selections:
+    def submit_selections(self, conf_uuid: str) -> Selections:
         with Session(self.engine) as session:
-            stmt = select(WizardOptions).where(WizardOptions.conf_id == uuid)
+            stmt = select(WizardOptions).where(WizardOptions.conf_id == conf_uuid)
             db_existing_wizard_selection = session.scalars(stmt).one_or_none()
             if db_existing_wizard_selection is None:
                 return Selections()
@@ -853,9 +792,9 @@ class ConfigDbHandler:
                 session.add(db_existing_wizard_selection)
                 session.commit()
 
-    def get_run_artifacts(self, uuid: str) -> Selections:
+    def get_run_artifacts(self, conf_uuid: str) -> Selections:
         with Session(self.engine) as session:
-            stmt = select(WizardOptions).where(WizardOptions.conf_id == uuid)
+            stmt = select(WizardOptions).where(WizardOptions.conf_id == conf_uuid)
             db_existing_wizard_selection = session.scalars(stmt).one_or_none()
             if db_existing_wizard_selection is None:
                 return Selections()
@@ -920,11 +859,3 @@ if __name__ == "__main__":
     db_handler = ConfigDbHandler()
     db_handler.connect_to_db()
     db_handler.create_tables()
-    # db_handler.get_data_components()
-    # db_handler.get_metric_components_with(["CSVDataset", "ONNXModel"])
-    # db_handler.get_data_components()
-    # db_handler.get_model_components()
-    # db_handler.get_metric_components()
-    # db_handler.get_data_components()
-    # db_handler.add_users()
-    # db_handler.add_sample_confs()

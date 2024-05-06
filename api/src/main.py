@@ -49,8 +49,6 @@ if connection_status:
 # )
 
 
-# Models
-
 
 # Routes
 
@@ -98,141 +96,6 @@ async def protected(
     }
 
 
-@app.get(
-    "/wizard/databias/data_demo/{uuid}",
-    response_model=WizardInformation,
-    response_model_exclude_none=True,
-)
-async def read_item(uuid: str):
-    domain = Domain(id="financial", name="Financial")
-    loader_data = Component(
-        id="csv",
-        name="CSV Loader",
-        description="CSV data loader",
-        parameter_info="None",
-        parameter_default={},
-        component_type=ComponentType.LOADER_DATA,
-        input_types=[],
-        output_types=["csv"],
-    )
-    loader_model = Component(
-        id="onnx",
-        name="ONNX Loader",
-        description="ONNX model loader",
-        parameter_info="None",
-        parameter_default={},
-        component_type=ComponentType.LOADER_MODEL,
-        input_types=[],
-        output_types=["onnx"],
-    )
-    metric = Component(
-        id="simple",
-        name="Simple Metric",
-        description="Simple Bias metric",
-        parameter_info="None",
-        parameter_default={},
-        component_type=ComponentType.METRIC,
-        input_types=["onnx", "csv"],
-        output_types=[],
-    )
-    selected_data_loader = ComponentSelection(
-        id="csv", parameters_value={"on_bad_lines": "skip", "delimiter": ";"}
-    )
-    selected_model_loader = ComponentSelection(id="onnx", parameters_value={})
-    selected_metric = ComponentSelection(id="simple", parameters_value={})
-    selection = Selections(
-        uuid=uuid,
-        name="Fairness Analysis",
-        group="Group A",
-        status="Initial",
-        run_id="15a1c90b-6ae0-4fbf-a0d9-ae2b0499a053",
-        run_type=RunType.MODEL_BIAS,
-        run_start_time=datetime.now(),
-        run_end_time=datetime.now(),
-        attributes=["age", "sex"],
-        loader_data=selected_data_loader,
-        loader_model=selected_model_loader,
-        domain="finance",
-        metrics=[selected_metric],
-        url_data="http://www.sampleurl.com",
-        url_model="http://www.samplemodelurl.com",
-    )
-    data = Data(
-        attributes=["age", "sex", "race"],
-        loaders=[loader_data, loader_model],
-        domains=[domain],
-        metrics=[metric],
-    )
-    result = WizardInformation(
-        selections=selection,
-        data=data,
-    )
-    return result
-
-
-@app.get("/wizard/databias/model_demo/{uuid}", response_model=WizardInformation)
-async def get_model_demo(uuid: str):
-    domain = Domain(id="images", name="Images")
-    loader_data = Component(
-        id="jpg",
-        name="CSV Loader",
-        description="CSV data loader",
-        parameter_info="None",
-        parameter_default={},
-        component_type=ComponentType.LOADER_DATA,
-        input_types=[],
-        output_types=["csv"],
-    )
-    loader_model = Component(
-        id="img",
-        name="ONNX Loader",
-        description="ONNX model loader",
-        parameter_info="None",
-        parameter_default={},
-        component_type=ComponentType.LOADER_MODEL,
-        input_types=[],
-        output_types=["onnx"],
-    )
-    metric = Component(
-        id="simpleimage",
-        name="Simple Metric",
-        description="Simple Bias metric",
-        parameter_info="None",
-        parameter_default={},
-        component_type=ComponentType.METRIC,
-        input_types=["onnx", "csv"],
-        output_types=[],
-    )
-    selected_data_loader = ComponentSelection(
-        id="image", parameters_value={"on_bad_lines": "skip", "delimiter": ";"}
-    )
-    selected_model_loader = ComponentSelection(id="imageModel", parameters_value={})
-    selected_metric = ComponentSelection(id="simple_image", parameters_value={})
-    selection = Selections(
-        uuid=uuid,
-        name="Image Analysis",
-        group="Group A",
-        attributes=["age", "sex"],
-        loader_data=selected_data_loader,
-        loader_model=selected_model_loader,
-        domain="Images",
-        metrics=[selected_metric],
-        url_data="http://www.sampleurl.com",
-        url_model="http://www.samplemodelurl.com",
-    )
-    data = Data(
-        attributes=["shape", "owner"],
-        loaders=[loader_data, loader_model],
-        domains=[domain],
-        metrics=[metric],
-    )
-    result = WizardInformation(
-        selections=selection,
-        data=data,
-    )
-    return result
-
-
 @app.post("/wizard/store/{uuid}")
 def store_user_selections(
     uuid: str,
@@ -242,29 +105,10 @@ def store_user_selections(
     x_user_name: Annotated[str, Header()],
     x_user_email: Annotated[str, Header()],
 ):
-    # def store_user_selections(uuid: str, selections: Selections,
-    #                           ):
-    # return ApiResult(result_message="ok")
     if uuid != selections.uuid:
         raise HTTPException(status_code=400, detail="Mismatching path and body uuid")
-    # db_handler.add_wizard_selections(selections, "bobmastoras", "Bob", "bob@mastoras.com")
     db_handler.add_wizard_selections(selections, x_user_name, x_user_id, x_user_email)
     return selections
-
-
-# @app.post("/wizard/storesec/{uuid}")
-# def store_user_selections_sec(
-#         selections: Selections,
-#         Authorization: Annotated[str, Header()],
-#         x_user_id: Annotated[str, Header()],
-#         x_user_name: Annotated[str, Header()],
-#         x_user_email: Annotated[str, Header()],
-# ):
-# def store_user_selections_sec(
-#         selections: Selections,
-# ):
-#     # return ApiResult(result_message="ok")
-#     return selections
 
 
 @app.get(
@@ -279,8 +123,6 @@ def get_model_components(
     x_user_name: Annotated[str, Header()],
     x_user_email: Annotated[str, Header()],
 ):
-    # def get_model_components(uuid: str,
-    #                          ):
     selection = db_handler.get_api_selections(uuid)
     data = Data(loaders=db_handler.get_api_model_components())
     result = WizardInformation(
@@ -302,8 +144,6 @@ def get_data_components(
     x_user_name: Annotated[str, Header()],
     x_user_email: Annotated[str, Header()],
 ):
-    # def get_data_components(uuid: str,
-    #                         ):
     selection = db_handler.get_api_selections(uuid)
     result_json = json.loads(selection.model_dump_json())
     print(f"RESULT_JSON: {result_json}")
@@ -335,8 +175,6 @@ def get_metric_components(
     x_user_name: Annotated[str, Header()],
     x_user_email: Annotated[str, Header()],
 ):
-    # def get_metric_components(uuid: str,
-    #                           ):
     selection = db_handler.get_api_selections(uuid)
     result_json = json.loads(selection.model_dump_json())
     print(result_json)
@@ -367,8 +205,6 @@ def get_attributes(
     x_user_name: Annotated[str, Header()],
     x_user_email: Annotated[str, Header()],
 ):
-    # def get_attributes(uuid: str,
-    #                    ):
     selection = db_handler.get_api_selections(uuid)
     result_json = json.loads(selection.model_dump_json())
     print(result_json)
@@ -394,8 +230,6 @@ def get_overview(
     x_user_name: Annotated[str, Header()],
     x_user_email: Annotated[str, Header()],
 ):
-    # def get_attributes(uuid: str,
-    #                    ):
     selection = db_handler.get_api_selections(uuid)
     result = WizardInformation(
         selections=selection,
@@ -408,15 +242,13 @@ def get_overview(
     response_model=WizardInformation,
     response_model_exclude_none=True,
 )
-def submit_selections(
+async def submit_selections(
     uuid: str,
     Authorization: Annotated[str, Header()],
     x_user_id: Annotated[str, Header()],
     x_user_name: Annotated[str, Header()],
     x_user_email: Annotated[str, Header()],
 ):
-    # def submit_selections(uuid: str,
-    #                        ):
     selection = db_handler.submit_selections(uuid)
     result = WizardInformation(
         selections=selection,
@@ -436,8 +268,6 @@ def get_results(
     x_user_name: Annotated[str, Header()],
     x_user_email: Annotated[str, Header()],
 ):
-    # def get_results(uuid: str,
-    #                       ):
     selection = db_handler.get_run_artifacts(uuid)
     result = WizardInformation(
         selections=selection,
@@ -456,6 +286,5 @@ def get_runs(
     x_user_name: Annotated[str, Header()],
     x_user_email: Annotated[str, Header()],
 ):
-    # def get_runs():
     run_responses = db_handler.get_runs_for_user(x_user_id)
     return run_responses

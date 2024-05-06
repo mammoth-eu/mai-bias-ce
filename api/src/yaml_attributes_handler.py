@@ -50,7 +50,6 @@ def save_parsed_domains_to_db(domains: list[DomainMeta]):
 
 def import_attributes():
     domains = read_yaml_files("/var/lib/domains_metadata")
-    # domains = read_yaml_files("./src/domains_metadata")
     save_parsed_domains_to_db(domains)
 
 

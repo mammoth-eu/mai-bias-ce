@@ -58,7 +58,6 @@ def save_parsed_components_to_db(components: list[ComponentMeta]):
 
 def import_components():
     components = read_yaml_files("/var/lib/components_metadata")
-    # components = read_yaml_files("./src/components_metadata")
     save_parsed_components_to_db(components)
 
 
