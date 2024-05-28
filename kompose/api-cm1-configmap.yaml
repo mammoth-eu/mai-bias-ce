@@ -1,0 +1,31 @@
+apiVersion: v1
+data:
+  finance.yaml: |
+    ---
+    id: finance
+    name: Finance
+    attributes:
+      - Language
+      - Occupation
+      - Nationality
+      - Marital Status
+      - Gender
+      - Birth Date
+      - Identification Type
+      - Country of Residence
+      - Is Bankrupt
+      - Bankrupt Date
+  images.yaml: |
+    ---
+    id: images
+    name: Face recognition
+    attributes:
+      - Face
+      - Glasses
+      - Color
+      - Beard
+kind: ConfigMap
+metadata:
+  labels:
+    io.kompose.service: api
+  name: api-cm1

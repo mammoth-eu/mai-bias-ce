@@ -1,0 +1,163 @@
+name: mammoth_kk
+services:
+  adminer:
+    depends_on:
+      api-db:
+        condition: service_started
+        required: true
+    image: adminer:4.8.1-standalone
+    networks:
+      krakend: {}
+    ports:
+      - mode: ingress
+        target: 8080
+        published: "8090"
+        protocol: tcp
+    restart: always
+  api:
+    depends_on:
+      api-db:
+        condition: service_started
+        required: true
+    extra_hosts:
+      - host.docker.internal=host-gateway
+    image: mammotheu/mt_api:v0001
+    networks:
+      krakend: {}
+    ports:
+      - mode: ingress
+        target: 8000
+        published: "8000"
+        protocol: tcp
+    restart: always
+    volumes:
+      - type: bind
+        source: /home/giorgos/Projects/mammoth/mammoth-backend-ce/kompose/components_metadata
+        target: /var/lib/components_metadata
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /home/giorgos/Projects/mammoth/mammoth-backend-ce/kompose/domains_metadata
+        target: /var/lib/domains_metadata
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /home/giorgos/Projects/mammoth/mammoth-backend-ce/kompose/components_yaml
+        target: /var/lib/components_yaml
+        bind:
+          create_host_path: true
+  api-db:
+    environment:
+      POSTGRES_DB: mammoth_api_db
+      POSTGRES_PASSWORD: mammoth_api_db_pass
+      POSTGRES_USER: mammoth_api_db_user
+    image: postgres:16.1-bookworm
+    networks:
+      krakend: {}
+    ports:
+      - mode: ingress
+        target: 5432
+        published: "5432"
+        protocol: tcp
+    restart: always
+    volumes:
+      - type: volume
+        source: api-postgres
+        target: /var/lib/apipostgresql/data
+        volume: {}
+  keycloak:
+    depends_on:
+      keycloak-postgres:
+        condition: service_started
+        required: true
+    environment:
+      KC_DB: postgres
+      KC_DB_PASSWORD: mammoth_kc_db_pass
+      KC_DB_URL: jdbc:postgresql://keycloak-postgres/mammoth_kc_db
+      KC_DB_USERNAME: mammoth_kc_db_user
+      KC_HEALTH_ENABLED: "true"
+      KC_HOSTNAME: keycloak.local.exus.ai
+      KC_METRICS_ENABLED: "true"
+      KEYCLOAK_ADMIN: kc_admin
+      KEYCLOAK_ADMIN_PASSWORD: kc_admin_pass
+      KEYCLOAK_LOGLEVEL: INFO
+    image: mammotheu/mt_keycloak:v0001
+    networks:
+      keycloak:
+        aliases:
+          - keycloak.local.exus.ai
+    ports:
+      - mode: ingress
+        target: 8080
+        published: "8080"
+        protocol: tcp
+    restart: always
+    volumes:
+      - type: bind
+        source: /home/giorgos/Projects/mammoth/mammoth-backend-ce/kompose/realm-export.json
+        target: /opt/keycloak/data/import/realm-export.json
+        bind:
+          create_host_path: true
+  keycloak-postgres:
+    environment:
+      POSTGRES_DB: mammoth_kc_db
+      POSTGRES_PASSWORD: mammoth_kc_db_pass
+      POSTGRES_USER: mammoth_kc_db_user
+    image: postgres:14.5-bullseye
+    networks:
+      keycloak: null
+    ports:
+      - mode: ingress
+        target: 5432
+        published: "5432"
+        protocol: tcp
+    restart: always
+    volumes:
+      - type: volume
+        source: keycloak-postgres
+        target: /var/lib/postgresql/data
+        volume: {}
+  krakend:
+    command:
+      - run
+      - -d
+      - -c
+      - /etc/krakend/krakend.json
+    image: devopsfaith/krakend:watch
+    networks:
+      keycloak: {}
+      krakend:
+        aliases:
+          - krakend.local.exus.ai
+    ports:
+      - mode: ingress
+        target: 8080
+        published: "8081"
+        protocol: tcp
+    restart: always
+    volumes:
+      - type: bind
+        source: /home/giorgos/Projects/mammoth/mammoth-backend-ce/kompose/krakend.json
+        target: /etc/krakend/krakend.json
+        bind:
+          create_host_path: true
+  mammoth-fe:
+    image: mammotheu/mt_ui:v0001
+    networks:
+      krakend: {}
+    ports:
+      - mode: ingress
+        target: 80
+        published: "5173"
+        protocol: tcp
+    restart: always
+networks:
+  keycloak:
+    name: mammoth_kk_keycloak
+  krakend:
+    name: mammoth_kk_krakend
+volumes:
+  api-postgres:
+    name: mammoth_kk_api-postgres
+  keycloak-postgres:
+    name: mammoth_kk_keycloak-postgres

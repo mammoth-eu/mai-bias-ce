@@ -1,0 +1,57 @@
+apiVersion: v1
+data:
+  do_metric_fb_meta.yaml: |
+    ---
+    id: metric_fairdemo
+    name: Fairbench Analysis
+    description: Does fairbench analysis on CSVDataset and an ONNX model
+
+    parameter_info: No parameters needed.
+    parameter_default:
+
+    # Type of component, LOADER_DATA, LOADER_MODEL, METRIC
+    component_type: METRIC
+
+    # Compatibility
+    input_types:
+      - CSVDataset
+      - ONNXModel
+    output_types:
+  load_data_csv_meta.yaml: |
+    ---
+    id: loader_csvdataset
+    name: CSV Loader (CSVDataset)
+    description:  Loads a CSV dataset
+
+    parameter_info: "on_bad_lines, supported values {‘error’, ‘warn’, ‘skip’} default 'skip'\n delimiter, default ','.\n Please note that the options should be provided in the following form: {\"on_bad_lines\" : \"skip\", \"delimiter\" : \";\"}"
+    parameter_default: {"on_bad_lines" : "skip", "delimiter" : ";"}
+
+    # Type of component, LOADER_DATA, LOADER_MODEL, METRIC
+    component_type: LOADER_DATA
+
+    # Compatibility
+    input_types:
+    output_types:
+      - CSVDataset
+  load_model_onnx_meta.yaml: |
+    ---
+    id: loader_onnx
+    name: ONNX model Loader
+    description:  Loads an ONNX model from a file available at a URL
+
+    parameter_info: No parameters needed.
+    parameter_default:
+
+    # Type of component, LOADER_DATA, LOADER_MODEL, METRIC
+    component_type: LOADER_MODEL
+
+    # Compatibility
+    input_types:
+      - CSVDataset
+    output_types:
+      - ONNXModel
+kind: ConfigMap
+metadata:
+  labels:
+    io.kompose.service: api
+  name: api-cm0

@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -f docker-compose-resolved.yaml
+    kompose.version: 1.33.0 (3ce457399)
+  labels:
+    io.kompose.service: keycloak
+  name: keycloak
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: keycloak
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: kompose convert -f docker-compose-resolved.yaml
+        kompose.version: 1.33.0 (3ce457399)
+      labels:
+        io.kompose.network/mammoth-kk-keycloak: "true"
+        io.kompose.service: keycloak
+    spec:
+      containers:
+        - env:
+            - name: KC_DB
+              value: postgres
+            - name: KC_DB_PASSWORD
+              value: mammoth_kc_db_pass
+            - name: KC_DB_URL
+              value: jdbc:postgresql://keycloak-postgres/mammoth_kc_db
+            - name: KC_DB_USERNAME
+              value: mammoth_kc_db_user
+            - name: KC_HEALTH_ENABLED
+              value: "true"
+            - name: KC_HOSTNAME
+              value: keycloak.local.exus.ai
+            - name: KC_METRICS_ENABLED
+              value: "true"
+            - name: KEYCLOAK_ADMIN
+              value: kc_admin
+            - name: KEYCLOAK_ADMIN_PASSWORD
+              value: kc_admin_pass
+            - name: KEYCLOAK_LOGLEVEL
+              value: INFO
+          image: mammotheu/mt_keycloak:v0001
+          name: keycloak
+          ports:
+            - containerPort: 8080
+              hostPort: 8080
+              protocol: TCP
+          volumeMounts:
+            - mountPath: /opt/keycloak/data/import/realm-export.json
+              name: keycloak-cm0
+              subPath: realm-export.json
+      restartPolicy: Always
+      volumes:
+        - configMap:
+            items:
+              - key: realm-export.json
+                path: realm-export.json
+            name: keycloak-cm0
+          name: keycloak-cm0

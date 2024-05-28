@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -f docker-compose-resolved.yaml
+    kompose.version: 1.33.0 (3ce457399)
+  labels:
+    io.kompose.service: krakend
+  name: krakend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: krakend
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: kompose convert -f docker-compose-resolved.yaml
+        kompose.version: 1.33.0 (3ce457399)
+      labels:
+        io.kompose.network/mammoth-kk-keycloak: "true"
+        io.kompose.network/mammoth-kk-krakend: "true"
+        io.kompose.service: krakend
+    spec:
+      containers:
+        - args:
+            - run
+            - -d
+            - -c
+            - /etc/krakend/krakend.json
+          image: devopsfaith/krakend:watch
+          name: krakend
+          ports:
+            - containerPort: 8080
+              hostPort: 8081
+              protocol: TCP
+          volumeMounts:
+            - mountPath: /etc/krakend/krakend.json
+              name: krakend-cm0
+              subPath: krakend.json
+      restartPolicy: Always
+      volumes:
+        - configMap:
+            items:
+              - key: krakend.json
+                path: krakend.json
+            name: krakend-cm0
+          name: krakend-cm0

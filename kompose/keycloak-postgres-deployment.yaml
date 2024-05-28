@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -f docker-compose-resolved.yaml
+    kompose.version: 1.33.0 (3ce457399)
+  labels:
+    io.kompose.service: keycloak-postgres
+  name: keycloak-postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: keycloak-postgres
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: kompose convert -f docker-compose-resolved.yaml
+        kompose.version: 1.33.0 (3ce457399)
+      labels:
+        io.kompose.network/mammoth-kk-keycloak: "true"
+        io.kompose.service: keycloak-postgres
+    spec:
+      containers:
+        - env:
+            - name: POSTGRES_DB
+              value: mammoth_kc_db
+            - name: POSTGRES_PASSWORD
+              value: mammoth_kc_db_pass
+            - name: POSTGRES_USER
+              value: mammoth_kc_db_user
+          image: postgres:14.5-bullseye
+          name: keycloak-postgres
+          ports:
+            - containerPort: 5432
+              hostPort: 5432
+              protocol: TCP
+          volumeMounts:
+            - mountPath: /var/lib/postgresql/data
+              name: keycloak-postgres
+      restartPolicy: Always
+      volumes:
+        - name: keycloak-postgres
+          persistentVolumeClaim:
+            claimName: keycloak-postgres

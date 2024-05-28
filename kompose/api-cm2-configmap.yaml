@@ -1,0 +1,321 @@
+apiVersion: v1
+data:
+  data_csv.yaml: |
+    # PIPELINE DEFINITION
+    # Name: data-csv
+    # Inputs:
+    #    parameters: dict [Default: {'on_bad_lines': 'skip', 'categorical': [], 'delimiter': ',', 'numeric': [], 'labels': ''}]
+    #    path: str
+    # Outputs:
+    #    Output: str
+    #    output: system.Dataset
+    components:
+      comp-data-csv:
+        executorLabel: exec-data-csv
+        inputDefinitions:
+          parameters:
+            parameters:
+              defaultValue:
+                categorical: []
+                delimiter: ','
+                labels: ''
+                numeric: []
+                on_bad_lines: skip
+              isOptional: true
+              parameterType: STRUCT
+            path:
+              parameterType: STRING
+        outputDefinitions:
+          artifacts:
+            output:
+              artifactType:
+                schemaTitle: system.Dataset
+                schemaVersion: 0.0.1
+          parameters:
+            Output:
+              parameterType: STRING
+    deploymentSpec:
+      executors:
+        exec-data-csv:
+          container:
+            args:
+            - --executor_input
+            - '{{$}}'
+            - --function_to_execute
+            - data_csv
+            command:
+            - sh
+            - -c
+            - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+              \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+              \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons'\
+              \ && \"$0\" \"$@\"\n"
+            - python3
+            - -m
+            - kfp.dsl.executor_main
+            image: mammotheu/data_csv:v006
+    pipelineInfo:
+      name: data-csv
+    root:
+      dag:
+        outputs:
+          artifacts:
+            output:
+              artifactSelectors:
+              - outputArtifactKey: output
+                producerSubtask: data-csv
+          parameters:
+            Output:
+              valueFromParameter:
+                outputParameterKey: Output
+                producerSubtask: data-csv
+        tasks:
+          data-csv:
+            cachingOptions:
+              enableCache: true
+            componentRef:
+              name: comp-data-csv
+            inputs:
+              parameters:
+                parameters:
+                  componentInputParameter: parameters
+                path:
+                  componentInputParameter: path
+            taskInfo:
+              name: data-csv
+      inputDefinitions:
+        parameters:
+          parameters:
+            defaultValue:
+              categorical: []
+              delimiter: ','
+              labels: ''
+              numeric: []
+              on_bad_lines: skip
+            isOptional: true
+            parameterType: STRUCT
+          path:
+            parameterType: STRING
+      outputDefinitions:
+        artifacts:
+          output:
+            artifactType:
+              schemaTitle: system.Dataset
+              schemaVersion: 0.0.1
+        parameters:
+          Output:
+            parameterType: STRING
+    schemaVersion: 2.1.0
+    sdkVersion: kfp-2.7.0
+  model_onnx.yaml: |
+    # PIPELINE DEFINITION
+    # Name: model-onnx
+    # Inputs:
+    #    parameters: dict [Default: {}]
+    #    path: str
+    # Outputs:
+    #    Output: str
+    #    output: system.Model
+    components:
+      comp-model-onnx:
+        executorLabel: exec-model-onnx
+        inputDefinitions:
+          parameters:
+            parameters:
+              defaultValue: {}
+              isOptional: true
+              parameterType: STRUCT
+            path:
+              parameterType: STRING
+        outputDefinitions:
+          artifacts:
+            output:
+              artifactType:
+                schemaTitle: system.Model
+                schemaVersion: 0.0.1
+          parameters:
+            Output:
+              parameterType: STRING
+    deploymentSpec:
+      executors:
+        exec-model-onnx:
+          container:
+            args:
+            - --executor_input
+            - '{{$}}'
+            - --function_to_execute
+            - model_onnx
+            command:
+            - sh
+            - -c
+            - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+              \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+              \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons'\
+              \ && \"$0\" \"$@\"\n"
+            - python3
+            - -m
+            - kfp.dsl.executor_main
+            image: mammotheu/model_onnx:v006
+    pipelineInfo:
+      name: model-onnx
+    root:
+      dag:
+        outputs:
+          artifacts:
+            output:
+              artifactSelectors:
+              - outputArtifactKey: output
+                producerSubtask: model-onnx
+          parameters:
+            Output:
+              valueFromParameter:
+                outputParameterKey: Output
+                producerSubtask: model-onnx
+        tasks:
+          model-onnx:
+            cachingOptions:
+              enableCache: true
+            componentRef:
+              name: comp-model-onnx
+            inputs:
+              parameters:
+                parameters:
+                  componentInputParameter: parameters
+                path:
+                  componentInputParameter: path
+            taskInfo:
+              name: model-onnx
+      inputDefinitions:
+        parameters:
+          parameters:
+            defaultValue: {}
+            isOptional: true
+            parameterType: STRUCT
+          path:
+            parameterType: STRING
+      outputDefinitions:
+        artifacts:
+          output:
+            artifactType:
+              schemaTitle: system.Model
+              schemaVersion: 0.0.1
+        parameters:
+          Output:
+            parameterType: STRING
+    schemaVersion: 2.1.0
+    sdkVersion: kfp-2.7.0
+  new_metric.yaml: |
+    # PIPELINE DEFINITION
+    # Name: new-metric
+    # Inputs:
+    #    dataset: system.Dataset
+    #    model: system.Model
+    #    parameters: dict [Default: {}]
+    #    sensitive: list
+    # Outputs:
+    #    output: system.Markdown
+    components:
+      comp-new-metric:
+        executorLabel: exec-new-metric
+        inputDefinitions:
+          artifacts:
+            dataset:
+              artifactType:
+                schemaTitle: system.Dataset
+                schemaVersion: 0.0.1
+            model:
+              artifactType:
+                schemaTitle: system.Model
+                schemaVersion: 0.0.1
+          parameters:
+            parameters:
+              defaultValue: {}
+              isOptional: true
+              parameterType: STRUCT
+            sensitive:
+              parameterType: LIST
+        outputDefinitions:
+          artifacts:
+            output:
+              artifactType:
+                schemaTitle: system.Markdown
+                schemaVersion: 0.0.1
+    deploymentSpec:
+      executors:
+        exec-new-metric:
+          container:
+            args:
+            - --executor_input
+            - '{{$}}'
+            - --function_to_execute
+            - new_metric
+            command:
+            - sh
+            - -c
+            - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+              \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+              \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons'\
+              \ && \"$0\" \"$@\"\n"
+            - python3
+            - -m
+            - kfp.dsl.executor_main
+            image: mammotheu/new_metric:v007
+    pipelineInfo:
+      name: new-metric
+    root:
+      dag:
+        outputs:
+          artifacts:
+            output:
+              artifactSelectors:
+              - outputArtifactKey: output
+                producerSubtask: new-metric
+        tasks:
+          new-metric:
+            cachingOptions:
+              enableCache: true
+            componentRef:
+              name: comp-new-metric
+            inputs:
+              artifacts:
+                dataset:
+                  componentInputArtifact: dataset
+                model:
+                  componentInputArtifact: model
+              parameters:
+                parameters:
+                  componentInputParameter: parameters
+                sensitive:
+                  componentInputParameter: sensitive
+            taskInfo:
+              name: new-metric
+      inputDefinitions:
+        artifacts:
+          dataset:
+            artifactType:
+              schemaTitle: system.Dataset
+              schemaVersion: 0.0.1
+          model:
+            artifactType:
+              schemaTitle: system.Model
+              schemaVersion: 0.0.1
+        parameters:
+          parameters:
+            defaultValue: {}
+            isOptional: true
+            parameterType: STRUCT
+          sensitive:
+            parameterType: LIST
+      outputDefinitions:
+        artifacts:
+          output:
+            artifactType:
+              schemaTitle: system.Markdown
+              schemaVersion: 0.0.1
+    schemaVersion: 2.1.0
+    sdkVersion: kfp-2.7.0
+kind: ConfigMap
+metadata:
+  labels:
+    io.kompose.service: api
+  name: api-cm2

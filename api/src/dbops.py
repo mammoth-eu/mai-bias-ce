@@ -69,13 +69,6 @@ class InOutTypesEnum(enum.Enum):
     OUT = "OUT"
 
 
-association_conf_comp_table = Table(
-    "association_conf_comp_table",
-    Base.metadata,
-    Column("component_id", ForeignKey("component.id")),
-    Column("configuration_id", ForeignKey("configuration.id")),
-)
-
 association_comp_in_out_table = Table(
     "association_comp_in_out_table",
     Base.metadata,
@@ -259,7 +252,7 @@ class ConfigDbHandler:
 
     @staticmethod
     def get_in_out_type_with_existing_session(
-            session: Session, type_name: str, type_direction: InOutTypesEnum
+        session: Session, type_name: str, type_direction: InOutTypesEnum
     ) -> list[InOutTypes]:
         stmt = select(InOutTypes).where(
             (InOutTypes.name == type_name) & (InOutTypes.type == type_direction)
@@ -291,7 +284,7 @@ class ConfigDbHandler:
 
     @staticmethod
     def get_component_by_short_id_with_session(
-            session: Session, short_id: str
+        session: Session, short_id: str
     ) -> Component:
         stmt = (
             select(Component)
@@ -305,7 +298,7 @@ class ConfigDbHandler:
 
     @staticmethod
     def get_component_by_short_id_with_session_distinct(
-            session: Session, short_id: str
+        session: Session, short_id: str
     ) -> Component:
         stmt = (
             select(Component)
@@ -320,7 +313,7 @@ class ConfigDbHandler:
 
     @staticmethod
     def get_components_by_short_id_with_session(
-            session: Session, short_id: str
+        session: Session, short_id: str
     ) -> list[Component]:
         stmt = (
             select(Component)
@@ -337,7 +330,7 @@ class ConfigDbHandler:
 
     @staticmethod
     def get_component_by_short_id_with_session_and_direction(
-            session: Session, short_id: str, direction: InOutTypesEnum
+        session: Session, short_id: str, direction: InOutTypesEnum
     ) -> Component:
         stmt = (
             select(Component)
@@ -762,7 +755,9 @@ class ConfigDbHandler:
                 saved_json = db_existing_wizard_selection.configuration
                 selections = Selections.model_validate(saved_json)
                 try:
-                    run_id = submit_default_pipeline()
+                    print("ACTION INFO FOR PIPELINES")
+                    print(selections)
+                    run_id = submit_default_pipeline(selections)
                     selections.run_id = run_id
                     self.update_wizard_selections(selections)
                 except Exception as e:

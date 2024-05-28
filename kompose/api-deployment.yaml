@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -f docker-compose-resolved.yaml
+    kompose.version: 1.33.0 (3ce457399)
+  labels:
+    io.kompose.service: api
+  name: api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: api
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: kompose convert -f docker-compose-resolved.yaml
+        kompose.version: 1.33.0 (3ce457399)
+      labels:
+        io.kompose.network/mammoth-kk-krakend: "true"
+        io.kompose.service: api
+    spec:
+      containers:
+        - image: mammotheu/mt_api:v0001
+          name: api
+          ports:
+            - containerPort: 8000
+              hostPort: 8000
+              protocol: TCP
+          volumeMounts:
+            - mountPath: /var/lib/components_metadata
+              name: api-cm0
+            - mountPath: /var/lib/domains_metadata
+              name: api-cm1
+            - mountPath: /var/lib/components_yaml
+              name: api-cm2
+      restartPolicy: Always
+      volumes:
+        - configMap:
+            name: api-cm0
+          name: api-cm0
+        - configMap:
+            name: api-cm1
+          name: api-cm1
+        - configMap:
+            name: api-cm2
+          name: api-cm2

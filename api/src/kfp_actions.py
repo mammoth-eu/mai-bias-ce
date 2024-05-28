@@ -1,10 +1,22 @@
+import os
 import re
 from datetime import datetime
 
 import requests
 from kfp.client import Client
 
+from dotenv import load_dotenv
+
 from dataclasses import dataclass
+
+from .models import (
+    Selections,
+)
+
+load_dotenv()
+KFP_V1_API_RUN = os.getenv("KFP_RUNS_API_V1")
+KFP_INSTANCE = os.getenv("KFP_INSTANCE")
+KFP_FILE_SERVER_HOST = os.getenv("KFP_FILE_SERVER_HOST")
 
 
 @dataclass
@@ -15,41 +27,68 @@ class RunResults:
     run_end_time: datetime | None = None
 
 
-v1_api_run_url = "http://host.docker.internal:8010/apis/v1beta1/runs/"
-client_address: str = "http://host.docker.internal:8010"
+# v1_api_run_url = "http://host.docker.internal:8010/apis/v1beta1/runs/"
+# client_address: str = "http://host.docker.internal:8010"
+v1_api_run_url = KFP_V1_API_RUN
+client_address: str = KFP_INSTANCE
+file_client_address: str = KFP_FILE_SERVER_HOST
 
 # define the pattern to match
 pattern = r"minio.*?\\"
 
 
-def submit_default_pipeline() -> str:
+def submit_default_pipeline(selections: Selections) -> str:
     client = Client(host=client_address)
+
+    pipeline_arguments = {
+        "url_to_csv": selections.url_data,
+        "url_to_model": selections.url_model,
+        "sensitive_attributes": selections.attributes,
+        "loader_data_params": selections.loader_data.parameters_value,
+        "loader_model_params": selections.loader_model.parameters_value,
+        "metric_fairbench_params": selections.metrics[0].parameters_value,
+    }
+
+    print("GENERATED ACTION INFO FOR PIPELINES")
+    print(pipeline_arguments)
 
     result = client.create_run_from_pipeline_package(
         "src/fairdemo_pipeline.yaml",
-        arguments={
-            "url_to_csv": "http://host.k3d.internal:5000/bank.csv",
-            "url_to_model": "http://host.k3d.internal:5000/model.onnx",
-            "sensitive_attributes": ["marital"],
-            "loader_data_params": {
-                "delimiter": ";",
-                "on_bad_lines": "skip",
-                "numeric": ["age", "duration", "campaign", "pdays", "previous"],
-                "categorical": [
-                    "job",
-                    "marital",
-                    "education",
-                    "default",
-                    "housing",
-                    "loan",
-                    "contact",
-                    "poutcome",
-                ],
-                "labels": "y",
-            },
-        },
-        enable_caching=True,
+        run_name=selections.name,
+        experiment_name=selections.group,
+        arguments=pipeline_arguments,
+        enable_caching=False,
     )
+
+    # print("ACTION INFO FOR PIPELINES")
+    # print(selections)
+    # result = client.create_run_from_pipeline_package(
+    #     "src/fairdemo_pipeline.yaml",
+    #     run_name=selections.name,
+    #     experiment_name=selections.group,
+    #     arguments={
+    #         "url_to_csv": "http://host.k3d.internal:5000/bank.csv",
+    #         "url_to_model": "http://host.k3d.internal:5000/model.onnx",
+    #         "sensitive_attributes": ["marital"],
+    #         "loader_data_params": {
+    #             "delimiter": ";",
+    #             "on_bad_lines": "skip",
+    #             "numeric": ["age", "duration", "campaign", "pdays", "previous"],
+    #             "categorical": [
+    #                 "job",
+    #                 "marital",
+    #                 "education",
+    #                 "default",
+    #                 "housing",
+    #                 "loan",
+    #                 "contact",
+    #                 "poutcome",
+    #             ],
+    #             "labels": "y",
+    #         },
+    #     },
+    #     enable_caching=False,
+    # )
 
     print(result)
     return result.run_id
@@ -70,20 +109,17 @@ def get_run_artifacts_from_kfp(run_id: str) -> RunResults:
         print(matches)
         artifact_links = []
         for item in matches:
-            artifact_links.append(
-                item.replace(
-                    "minio://mlpipeline/",
-                    client_address + "/artifacts/minio/mlpipeline/",
-                ).replace("\\", "")
-            )
+            if "new-metric" in item:
+                artifact_links.append(
+                    item.replace(
+                        "minio://mlpipeline/",
+                        file_client_address + "/artifacts/minio/mlpipeline/",
+                    ).replace("\\", "")
+                )
         print("Artifact Links")
         print(artifact_links)
-        if len(artifact_links) == 0:
-            # TODO: Check hardcoded value
-            artifact_links.append(
-                "http://kfp.local.exus.ai:8010/artifacts/minio/mlpipeline/v2/artifacts/fairdemo-pipeline-new/0c9df7a2-7dcd-447f-8338-1df289453c27/new-metric/output"
-            )
-            run_results.artifacts = artifact_links
+
+        run_results.artifacts = artifact_links
         try:
             print(f"Start data: {data['run']['scheduled_at']}")
             print(
