@@ -1,11 +1,10 @@
 ---
-id: metric_fairdemo
+id: new_metric
 name: Fairbench Analysis
 description: Does fairbench analysis on CSVDataset and an ONNX model
 
 parameter_info: No parameters needed.
 parameter_default:
-parameter_name: metric_fairbench_params
 
 # Type of component, LOADER_DATA, LOADER_MODEL, METRIC
 component_type: METRIC

@@ -1,17 +1,26 @@
 import os
 import re
+import uuid
+import subprocess
 from datetime import datetime
 
 import requests
 from kfp.client import Client
+from kfp.components import load_component_from_file
 
 from dotenv import load_dotenv
 
 from dataclasses import dataclass
 
+from kfp.dsl.yaml_component import YamlComponent
+
 from .models import (
     Selections,
 )
+
+from .kfp_utils import generate_pipeline_function, create_pipeline_body
+
+COMPONENTS_YAMLS_DIR = "/var/lib/components_yaml/"
 
 load_dotenv()
 KFP_V1_API_RUN = os.getenv("KFP_RUNS_API_V1")
@@ -37,58 +46,97 @@ file_client_address: str = KFP_FILE_SERVER_HOST
 pattern = r"minio.*?\\"
 
 
+def get_component_path_from_name(component_name: str) -> str:
+    path = os.path.join(COMPONENTS_YAMLS_DIR, f"{component_name}.yaml")
+    print(f"Component path is: {path}")
+    return path
+
+def load_component_from_yaml_path(component_path: str) -> YamlComponent:
+    component = load_component_from_file(component_path)
+    return component
+
+def get_yaml_component_from_name(component_name: str) -> YamlComponent:
+    component_path = get_component_path_from_name(component_name)
+    return load_component_from_yaml_path(component_path)
+
+def create_pipeline_function(pipeline_name: str, components: list[YamlComponent]) -> str:
+    pipeline_function = generate_pipeline_function(pipeline_name, components)
+    pipeline_function += create_pipeline_body(components)
+    print (f"Pipeline function: {pipeline_function}")
+    return pipeline_function
+
+def create_pipeline_file_imports(selections: Selections) -> str:
+    file_imports_content = "from typing import Dict, List\nfrom kfp import compiler, components, dsl\n\n"
+    file_imports_content += f"{selections.loader_model.id} = components.load_component_from_file(\"/var/lib/components_yaml/{selections.loader_model.id}.yaml\")\n"
+    file_imports_content += f"{selections.loader_data.id} = components.load_component_from_file(\"/var/lib/components_yaml/{selections.loader_data.id}.yaml\")\n"
+    for metric_component in selections.metrics:
+        file_imports_content += f"{metric_component.id} = components.load_component_from_file(\"/var/lib/components_yaml/{metric_component.id}.yaml\")\n\n"
+    print (f"File Import Contents: {file_imports_content}")
+    return file_imports_content
+
+def create_pipeline(selections: Selections) -> str:
+    # Do actions for creation here
+    components_list = [get_yaml_component_from_name(selections.loader_model.id),
+                       get_yaml_component_from_name(selections.loader_data.id)]
+    for metric_components in selections.metrics:
+        components_list.append(get_yaml_component_from_name(metric_components.id))
+    print (f"Components list size: {len(components_list)}")
+    pipeline_content = create_pipeline_file_imports(selections)
+    pipeline_content += create_pipeline_function(selections.name, components_list)
+    pipeline_content += f"\n\ncompiler.Compiler().compile(pipeline, \"/var/lib/pipelines/pipeline.yaml\")"
+    return pipeline_content
+
+def create_pipeline_yaml(selections: Selections) -> str:
+    # Debug function temp
+    create_pipeline_file_imports(selections)
+    pipeline_content = create_pipeline(selections)
+    print (f"Pipeline TOTAL content: {pipeline_content}")
+
+    with open('/var/lib/pipelines/pipeline.py', "w") as f:
+        f.write(pipeline_content)
+        f.flush()
+
+    pipeline_passed_arguments = {
+        "sensitive_attributes": selections.attributes,
+        f"{selections.loader_model.id}__params": selections.loader_model.parameters_value,
+        f"{selections.loader_data.id}__params": selections.loader_data.parameters_value,
+    }
+    for metric_component in selections.metrics:
+        pipeline_passed_arguments[f"{metric_component.id}__params"] = metric_component.parameters_value
+
+    print("Pipeline arguments")
+    print(pipeline_passed_arguments)
+
+    run_result = subprocess.run(["python", "/var/lib/pipelines/pipeline.py"])
+    if run_result != 0:
+        print ("Error running pipeline COMMAND LINE")
+
+    return "/var/lib/pipelines/pipeline.yaml"
+
+
 def submit_default_pipeline(selections: Selections) -> str:
     client = Client(host=client_address)
 
+    pipeline_yaml_path: str = create_pipeline_yaml(selections)
+
     pipeline_arguments = {
-        "url_to_csv": selections.url_data,
-        "url_to_model": selections.url_model,
         "sensitive_attributes": selections.attributes,
-        "loader_data_params": selections.loader_data.parameters_value,
-        "loader_model_params": selections.loader_model.parameters_value,
-        "metric_fairbench_params": selections.metrics[0].parameters_value,
+        f"{selections.loader_data.id}__params": selections.loader_data.parameters_value,
+        f"{selections.loader_model.id}__params": selections.loader_model.parameters_value
     }
+    for metric_component in selections.metrics:
+        pipeline_arguments[f"{metric_component.id}__params"] = metric_component.parameters_value
 
     print("GENERATED ACTION INFO FOR PIPELINES")
     print(pipeline_arguments)
 
     result = client.create_run_from_pipeline_package(
-        "src/fairdemo_pipeline.yaml",
+        pipeline_yaml_path,
         run_name=selections.name,
         experiment_name=selections.group,
         arguments=pipeline_arguments,
-        enable_caching=False,
+        enable_caching=True,
     )
-
-    # print("ACTION INFO FOR PIPELINES")
-    # print(selections)
-    # result = client.create_run_from_pipeline_package(
-    #     "src/fairdemo_pipeline.yaml",
-    #     run_name=selections.name,
-    #     experiment_name=selections.group,
-    #     arguments={
-    #         "url_to_csv": "http://host.k3d.internal:5000/bank.csv",
-    #         "url_to_model": "http://host.k3d.internal:5000/model.onnx",
-    #         "sensitive_attributes": ["marital"],
-    #         "loader_data_params": {
-    #             "delimiter": ";",
-    #             "on_bad_lines": "skip",
-    #             "numeric": ["age", "duration", "campaign", "pdays", "previous"],
-    #             "categorical": [
-    #                 "job",
-    #                 "marital",
-    #                 "education",
-    #                 "default",
-    #                 "housing",
-    #                 "loan",
-    #                 "contact",
-    #                 "poutcome",
-    #             ],
-    #             "labels": "y",
-    #         },
-    #     },
-    #     enable_caching=False,
-    # )
 
     print(result)
     return result.run_id
@@ -96,9 +144,10 @@ def submit_default_pipeline(selections: Selections) -> str:
 
 def get_run_artifacts_from_kfp(run_id: str) -> RunResults:
     datetime_pattern = "%Y-%m-%dT%H:%M:%SZ"
+    error_message = "Error getting run info"
     # Make a GET request and store the response
     response = requests.get(v1_api_run_url + run_id)
-    run_results = RunResults
+    run_results: RunResults = RunResults(artifacts=[])
 
     if response.status_code == 200:
         data = response.json()
@@ -138,13 +187,13 @@ def get_run_artifacts_from_kfp(run_id: str) -> RunResults:
             )
             run_results.run_status = data["run"]["status"]
         except Exception as e:
-            print("Error getting run info")
+            print(error_message)
             print(repr(e))
-            run_results.run_status = "Error getting run info"
+            run_results.run_status = error_message
     else:
         print("Something went wrong. Status code:", response.status_code)
         run_results.artifacts = ["An error occurred trying to get results"]
-        run_results.run_status = "Error getting run info"
+        run_results.run_status = error_message
     return run_results
 
 
