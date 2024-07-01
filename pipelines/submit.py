@@ -16,8 +16,8 @@ def submit_default_pipeline() -> str:
 
     result = client.create_run_from_pipeline_package(
         pipeline_yaml_path,
-        run_name="Run11",
-        experiment_name="Group11",
+        run_name="Temp",
+        experiment_name="GroupTemp",
         arguments=pipeline_arguments,
         enable_caching=True
     )
