@@ -26,6 +26,7 @@ load_dotenv()
 KFP_V1_API_RUN = os.getenv("KFP_RUNS_API_V1")
 KFP_INSTANCE = os.getenv("KFP_INSTANCE")
 KFP_FILE_SERVER_HOST = os.getenv("KFP_FILE_SERVER_HOST")
+SENSITIVE_ATTRIBUTES_PARAM_NAME = "sensitive"
 
 
 @dataclass
@@ -98,7 +99,7 @@ def create_pipeline_yaml(selections: Selections) -> str:
         f.flush()
 
     pipeline_passed_arguments = {
-        "sensitive_attributes": selections.attributes,
+        SENSITIVE_ATTRIBUTES_PARAM_NAME: selections.attributes,
         f"{selections.loader_model.id}__params": selections.loader_model.parameters_value,
         f"{selections.loader_data.id}__params": selections.loader_data.parameters_value,
     }
@@ -121,7 +122,7 @@ def submit_default_pipeline(selections: Selections) -> str:
     pipeline_yaml_path: str = create_pipeline_yaml(selections)
 
     pipeline_arguments = {
-        "sensitive_attributes": selections.attributes,
+        SENSITIVE_ATTRIBUTES_PARAM_NAME: selections.attributes,
         f"{selections.loader_data.id}__params": selections.loader_data.parameters_value,
         f"{selections.loader_model.id}__params": selections.loader_model.parameters_value
     }
@@ -136,7 +137,7 @@ def submit_default_pipeline(selections: Selections) -> str:
         run_name=selections.name,
         experiment_name=selections.group,
         arguments=pipeline_arguments,
-        enable_caching=True,
+        enable_caching=True
     )
 
     print(result)
