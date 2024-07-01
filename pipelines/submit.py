@@ -1,8 +1,6 @@
 # This is a file for debug purposes
 from kfp.client import Client
 
-
-KFP_RUNS_API_V1 = "http://localhost:8010/apis/v1beta1/runs/"
 KFP_FILE_SERVER_HOST = "http://localhost:8010"
 
 
