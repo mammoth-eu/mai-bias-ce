@@ -52,6 +52,7 @@ def get_component_path_from_name(component_name: str) -> str:
     return path
 
 def load_component_from_yaml_path(component_path: str) -> YamlComponent:
+    print(f"Loading component from path: {component_path}")
     component = load_component_from_file(component_path)
     return component
 
