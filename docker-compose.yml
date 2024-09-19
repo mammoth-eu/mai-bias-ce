@@ -80,6 +80,7 @@ services:
       - ./pipelines:/var/lib/pipelines
     extra_hosts:
       - host.docker.internal:host-gateway
+      - kfp.local.exus.ai:host-gateway
 
   api-db:
     image: postgres:16.1-bookworm

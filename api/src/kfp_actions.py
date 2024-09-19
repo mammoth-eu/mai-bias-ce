@@ -129,18 +129,27 @@ def submit_default_pipeline(selections: Selections) -> str:
     for metric_component in selections.metrics:
         pipeline_arguments[f"{metric_component.id}__params"] = metric_component.parameters_value
 
+    # print("Experiments")
+    # print(client.list_experiments())
     print("GENERATED ACTION INFO FOR PIPELINES")
     print(pipeline_arguments)
 
-    result = client.create_run_from_pipeline_package(
-        pipeline_yaml_path,
-        run_name=selections.name,
-        experiment_name=selections.group,
-        arguments=pipeline_arguments,
-        enable_caching=True
-    )
+    try:
+        result = client.create_run_from_pipeline_package(
+            pipeline_yaml_path,
+            run_name=selections.name,
+            experiment_name=selections.group,
+            arguments=pipeline_arguments,
+            enable_caching=False
+        )
+    except Exception as e:
+        print(result)
+        print(repr(e))
+        raise Exception("Failed to submit pipeline for execution to execution engine.")
+
 
     print(result)
+    print(result.run_id)
     return result.run_id
 
 

@@ -1,7 +1,8 @@
 # This is a file for debug purposes
 from kfp.client import Client
 
-KFP_FILE_SERVER_HOST = "http://localhost:8010"
+# KFP_FILE_SERVER_HOST = "http://localhost:8010"
+KFP_FILE_SERVER_HOST = "http://kfp.local.exus.ai:8082"
 
 
 def submit_default_pipeline() -> str:
