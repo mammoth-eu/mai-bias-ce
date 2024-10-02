@@ -2,6 +2,10 @@
 
 ## Info
 
+IMPORTANT: The files in this folder have being moved and now maintained at the
+Mammoth organization Github repository.
+[https://github.com/mammoth-eu/mammoth-toolkit-releases](https://github.com/mammoth-eu/mammoth-toolkit-releases)
+
 This readme will guide you to the prerequisites and the installation steps of
 the Mammoth toolkit.
 
@@ -87,7 +91,7 @@ compile pipelines to an intermediate representation YAML, and submit the
 pipeline to run on a KFP-conformant backend such as the open source KFP backend
 or Google Cloud Vertex AI Pipelines.
 
-### Requirements
+### KFP Requirements
 
 Before running this script the following requirements must be met:
 
@@ -105,7 +109,7 @@ k3d cluster create kfp
 
 After the creation of the cluster you are ready to run this script.
 
-### Usage
+### Usage of the script
 
 Just run
 
@@ -140,12 +144,11 @@ localhost:8080 please run
 kubectl port-forward -n kubeflow svc/ml-pipeline-ui 8080:80
 ```
 
-### What will be installed
+### What will be installed by the script
 
 This script will install the following:
 
 - Kubeflow Pipelines standalone version 2+
-
 
 ## Step: 4 Mammoth toolkit startup
 
@@ -176,8 +179,6 @@ VITE_LOGOUT_REDIRECT_URI=http://localhost:5173
 VITE_BACKEND_URL=http://krakend.local.exus.ai:8081
 ```
 
-
-
 Make sure that K3D with KFP installed is up and running Make sure that the port
 forward to KFP is active.
 
@@ -195,8 +196,8 @@ Visit the following URL in your browser to create a user
 http://keycloak.local.exus.ai:8080
 ```
 
-Login with the credentials provided in the .env file
-for KEYCLOAK_ADMIN_USER and KEYCLOAK_ADMIN_PASSWORD
+Login with the credentials provided in the .env file for KEYCLOAK_ADMIN_USER and
+KEYCLOAK_ADMIN_PASSWORD
 
 - Select from the dropdown at the left the option **toolkit**
 - Select **Users** from the menu
@@ -205,7 +206,6 @@ for KEYCLOAK_ADMIN_USER and KEYCLOAK_ADMIN_PASSWORD
 - Click on the **Credentials** tab and set a password
 - Turn off the **Temporary** switch
 - Save the password
-
 
 Visit the following URL in your browser
 

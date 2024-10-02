@@ -15,7 +15,23 @@ class RunType(StrEnum):
     DATA_BIAS = "DATA_BIAS"
 
 
-class Component(BaseModel):
+class ResultIds(StrEnum):
+    STATUS_OK = "STATUS_OK"
+    STATUS_ERROR = "STATUS_ERROR"
+
+
+class ApiRequest(BaseModel):
+    pass
+
+
+class ApiResult(BaseModel):
+    result_id: str = ResultIds.STATUS_OK.value
+    result_message: str = "OK"
+    is_error: bool = False
+    status_code: int | None = None
+
+
+class Component(ApiRequest):
     id: str
     name: str
     description: str
@@ -27,7 +43,7 @@ class Component(BaseModel):
     output_types: list[str] | None
 
 
-class RunResult(BaseModel):
+class RunResult(ApiResult):
     uuid: str | None = None
     run_id: str | None = None
     name: str | None = None
@@ -38,22 +54,22 @@ class RunResult(BaseModel):
     run_end_time: datetime | None = None
 
 
-class RunResponses(BaseModel):
+class RunResponses(ApiResult):
     runs: list[RunResult]
 
 
-class ComponentSelection(BaseModel):
+class ComponentSelection(ApiRequest):
     id: str
     parameters_value: dict | None
 
 
-class Domain(BaseModel):
+class Domain(ApiRequest):
     id: str
     name: str
     attributes: list[str]
 
 
-class Selections(BaseModel):
+class Selections(ApiResult):
     uuid: str | None = None
     name: str | None = None
     group: str | None = None
@@ -73,19 +89,36 @@ class Selections(BaseModel):
     step: int | None = 0
 
 
-class Data(BaseModel):
+class Data(ApiRequest):
     attributes: list[str] | None = None
     loaders: list[Component] | None = None
     domains: list[Domain] | None = None
     metrics: list[Component] | None = None
 
 
-class WizardInformation(BaseModel):
+class WizardInformation(ApiResult):
     selections: Selections | None = None
     data: Data | None = None
 
 
-class ApiResult(BaseModel):
-    result_id: str = ""
-    result_message: str
-    is_error: bool = False
+class ComponentUrls(ApiRequest):
+    yaml_file_url: str
+    meta_yaml_file_url: str
+
+
+class UserInfo(ApiRequest):
+    username: str
+    password: str
+    email: str | None = None
+    firstname: str | None = None
+    lastname: str | None = None
+
+
+class UserInfoResult(ApiRequest):
+    user_id: str
+    username: str
+    email: str | None = None
+
+
+class UserList(ApiResult):
+    users: list[UserInfoResult] | None = None

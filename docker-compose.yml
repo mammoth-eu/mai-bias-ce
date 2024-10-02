@@ -1,5 +1,4 @@
 ---
-version: '3.9'
 
 networks:
   keycloak: {}
@@ -67,6 +66,22 @@ services:
       context: ./api
       target: development
     restart: unless-stopped
+    environment:
+      API_POSTGRES_USER: ${API_POSTGRES_USER}
+      API_POSTGRES_PASSWORD: ${API_POSTGRES_PASSWORD}
+      API_POSTGRES_DATABASE: ${API_POSTGRES_DATABASE}
+      API_POSTGRES_HOST: ${API_POSTGRES_HOST}
+      API_POSTGRES_PORT: ${API_POSTGRES_PORT}
+      DATABASE_CONNECTION: ${DATABASE_CONNECTION}
+      DB_CONNECTION: ${DB_CONNECTION}
+      KFP_RUNS_API_V1: ${KFP_RUNS_API_V1}
+      KFP_INSTANCE: ${KFP_INSTANCE}
+      KFP_FILE_SERVER_HOST: ${KFP_FILE_SERVER_HOST}
+      API_KEYCLOAK_SERVER_URL: ${API_KEYCLOAK_SERVER_URL}
+      API_KEYCLOAK_USERNAME: ${API_KEYCLOAK_USERNAME}
+      API_KEYCLOAK_PASSWORD: ${API_KEYCLOAK_PASSWORD}
+      API_KEYCLOAK_REALM_NAME: ${API_KEYCLOAK_REALM_NAME}
+      API_KEYCLOAK_USER_REALM: ${API_KEYCLOAK_USER_REALM}
     ports:
       - "8000:8000"
     depends_on:
@@ -81,6 +96,7 @@ services:
     extra_hosts:
       - host.docker.internal:host-gateway
       - kfp.local.exus.ai:host-gateway
+      - keycloak.local.exus.ai:host-gateway
 
   api-db:
     image: postgres:16.1-bookworm

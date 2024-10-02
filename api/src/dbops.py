@@ -1,10 +1,8 @@
 import enum
 import json
-import os
 import uuid
 from typing import List
 
-from dotenv import load_dotenv
 from sqlalchemy import (
     ForeignKey,
     Engine,
@@ -24,17 +22,17 @@ from sqlalchemy.orm import mapped_column
 from sqlalchemy.orm import relationship
 from sqlalchemy.types import TypeDecorator, VARCHAR
 
+from .config.config import CONNECTION
 from .models import (
     Component as ModelComponent,
     Domain as ModelDomain,
     Selections,
     RunResponses,
     RunResult,
+    WizardInformation,
+    ResultIds,
 )
 from .kfp_actions import submit_default_pipeline, get_run_artifacts_from_kfp
-
-load_dotenv()
-CONNECTION = os.getenv("DB_CONNECTION")
 
 
 class JSONEncodedDict(TypeDecorator):
@@ -84,7 +82,7 @@ class User(Base):
     user_auth_id: Mapped[str] = mapped_column(String(100))
     email: Mapped[str] = mapped_column(String(70))
     wizard_options: Mapped[List["WizardOptions"]] = relationship(
-        back_populates="user", cascade="all, delete-orphan"
+        back_populates="user", cascade="all, delete"
     )
 
 
@@ -745,12 +743,17 @@ class ConfigDbHandler:
         print(domain_attributes)
         return domain_attributes
 
-    def submit_selections(self, conf_uuid: str) -> Selections:
+    def submit_selections(self, conf_uuid: str) -> WizardInformation:
         with Session(self.engine) as session:
             stmt = select(WizardOptions).where(WizardOptions.conf_id == conf_uuid)
             db_existing_wizard_selection = session.scalars(stmt).one_or_none()
             if db_existing_wizard_selection is None:
-                return Selections()
+                return WizardInformation(
+                    selections=Selections(),
+                    is_error=True,
+                    result_message=f"Information for {conf_uuid} not found.",
+                    result_id=ResultIds.STATUS_ERROR.value,
+                )
             else:
                 saved_json = db_existing_wizard_selection.configuration
                 selections = Selections.model_validate(saved_json)
@@ -763,7 +766,15 @@ class ConfigDbHandler:
                 except Exception as e:
                     print("Error: Cannot submit the pipeline for execution.")
                     print(repr(e))
-                return selections
+                    return WizardInformation(
+                        selections=selections,
+                        is_error=True,
+                        result_message=f"Error submitting pipeline: {repr(e)}",
+                        result_id=ResultIds.STATUS_ERROR.value,
+                    )
+                return WizardInformation(
+                    selections=selections,
+                )
 
     def update_wizard_selections(self, wizard_selection: Selections):
         with Session(self.engine) as session:

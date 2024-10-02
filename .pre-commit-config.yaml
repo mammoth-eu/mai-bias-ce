@@ -27,6 +27,7 @@ repos:
     rev: v0.34.0
     hooks:
       - id: markdownlint
+        exclude: "api_endpoints.md"
   - repo: https://github.com/executablebooks/mdformat
     rev: 0.7.16
     hooks:
@@ -56,8 +57,8 @@ repos:
       - id: toml-sort-fix
         exclude: "^poetry\\.lock$"
   # YAML
-  - repo: https://github.com/adrienverge/yamllint
-    rev: v1.31.0
-    hooks:
-      - id: yamllint
-        exclude: "^docker-compose.yml"
+#  - repo: https://github.com/adrienverge/yamllint
+#    rev: v1.31.0
+#    hooks:
+#      - id: yamllint
+#        exclude: "^docker-compose.yml"

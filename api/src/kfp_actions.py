@@ -1,6 +1,5 @@
 import os
 import re
-import uuid
 import subprocess
 from datetime import datetime
 
@@ -8,12 +7,12 @@ import requests
 from kfp.client import Client
 from kfp.components import load_component_from_file
 
-from dotenv import load_dotenv
 
 from dataclasses import dataclass
 
 from kfp.dsl.yaml_component import YamlComponent
 
+from .config.config import KFP_V1_API_RUN, KFP_INSTANCE, KFP_FILE_SERVER_HOST
 from .models import (
     Selections,
 )
@@ -21,11 +20,6 @@ from .models import (
 from .kfp_utils import generate_pipeline_function, create_pipeline_body
 
 COMPONENTS_YAMLS_DIR = "/var/lib/components_yaml/"
-
-load_dotenv()
-KFP_V1_API_RUN = os.getenv("KFP_RUNS_API_V1")
-KFP_INSTANCE = os.getenv("KFP_INSTANCE")
-KFP_FILE_SERVER_HOST = os.getenv("KFP_FILE_SERVER_HOST")
 SENSITIVE_ATTRIBUTES_PARAM_NAME = "sensitive"
 
 
@@ -44,7 +38,7 @@ client_address: str = KFP_INSTANCE
 file_client_address: str = KFP_FILE_SERVER_HOST
 
 # define the pattern to match
-pattern = r"minio.*?\\"
+pattern = r"minio[^\\]*\\"
 
 
 def get_component_path_from_name(component_name: str) -> str:
@@ -52,49 +46,72 @@ def get_component_path_from_name(component_name: str) -> str:
     print(f"Component path is: {path}")
     return path
 
+
 def load_component_from_yaml_path(component_path: str) -> YamlComponent:
     print(f"Loading component from path: {component_path}")
     component = load_component_from_file(component_path)
     return component
 
+
 def get_yaml_component_from_name(component_name: str) -> YamlComponent:
     component_path = get_component_path_from_name(component_name)
     return load_component_from_yaml_path(component_path)
 
-def create_pipeline_function(pipeline_name: str, components: list[YamlComponent]) -> str:
+
+def create_pipeline_function(
+    pipeline_name: str, components: list[YamlComponent]
+) -> str:
     pipeline_function = generate_pipeline_function(pipeline_name, components)
     pipeline_function += create_pipeline_body(components)
-    print (f"Pipeline function: {pipeline_function}")
+    print(f"Pipeline function: {pipeline_function}")
     return pipeline_function
 
+
 def create_pipeline_file_imports(selections: Selections) -> str:
-    file_imports_content = "from typing import Dict, List\nfrom kfp import compiler, components, dsl\n\n"
-    file_imports_content += f"{selections.loader_model.id} = components.load_component_from_file(\"/var/lib/components_yaml/{selections.loader_model.id}.yaml\")\n"
-    file_imports_content += f"{selections.loader_data.id} = components.load_component_from_file(\"/var/lib/components_yaml/{selections.loader_data.id}.yaml\")\n"
+    file_imports_content = (
+        "from typing import Dict, List\nfrom kfp import compiler, components, dsl\n\n"
+    )
+    file_imports_content += (
+        f"{selections.loader_model.id} = components.load_component_from_file"
+        f'("/var/lib/components_yaml/{selections.loader_model.id}.yaml")\n'
+    )
+    file_imports_content += (
+        f"{selections.loader_data.id} = components.load_component_from_file"
+        f'("/var/lib/components_yaml/{selections.loader_data.id}.yaml")\n'
+    )
     for metric_component in selections.metrics:
-        file_imports_content += f"{metric_component.id} = components.load_component_from_file(\"/var/lib/components_yaml/{metric_component.id}.yaml\")\n\n"
-    print (f"File Import Contents: {file_imports_content}")
+        file_imports_content += (
+            f"{metric_component.id} = (components.load_component_from_file"
+            f'("/var/lib/components_yaml/{metric_component.id}.yaml")\n\n'
+        )
+    print(f"File Import Contents: {file_imports_content}")
     return file_imports_content
+
 
 def create_pipeline(selections: Selections) -> str:
     # Do actions for creation here
-    components_list = [get_yaml_component_from_name(selections.loader_model.id),
-                       get_yaml_component_from_name(selections.loader_data.id)]
+    components_list = [
+        get_yaml_component_from_name(selections.loader_model.id),
+        get_yaml_component_from_name(selections.loader_data.id),
+    ]
     for metric_components in selections.metrics:
         components_list.append(get_yaml_component_from_name(metric_components.id))
-    print (f"Components list size: {len(components_list)}")
+    print(f"Components list size: {len(components_list)}")
     pipeline_content = create_pipeline_file_imports(selections)
     pipeline_content += create_pipeline_function(selections.name, components_list)
-    pipeline_content += f"\n\ncompiler.Compiler().compile(pipeline, \"/var/lib/pipelines/pipeline.yaml\")"
+    pipeline_content += (
+        '\n\ncompiler.Compiler().compile(pipeline, "/var/lib/pipelines/pipeline.yaml")'
+    )
     return pipeline_content
+
 
 def create_pipeline_yaml(selections: Selections) -> str:
     # Debug function temp
     create_pipeline_file_imports(selections)
     pipeline_content = create_pipeline(selections)
-    print (f"Pipeline TOTAL content: {pipeline_content}")
+    print(f"Pipeline TOTAL content: {pipeline_content}")
 
-    with open('/var/lib/pipelines/pipeline.py', "w") as f:
+    with open("/var/lib/pipelines/pipeline.py", "w") as f:
         f.write(pipeline_content)
         f.flush()
 
@@ -104,14 +121,16 @@ def create_pipeline_yaml(selections: Selections) -> str:
         f"{selections.loader_data.id}__params": selections.loader_data.parameters_value,
     }
     for metric_component in selections.metrics:
-        pipeline_passed_arguments[f"{metric_component.id}__params"] = metric_component.parameters_value
+        pipeline_passed_arguments[
+            f"{metric_component.id}__params"
+        ] = metric_component.parameters_value
 
     print("Pipeline arguments")
     print(pipeline_passed_arguments)
 
     run_result = subprocess.run(["python", "/var/lib/pipelines/pipeline.py"])
     if run_result != 0:
-        print ("Error running pipeline COMMAND LINE")
+        print("Error running pipeline COMMAND LINE")
 
     return "/var/lib/pipelines/pipeline.yaml"
 
@@ -124,10 +143,12 @@ def submit_default_pipeline(selections: Selections) -> str:
     pipeline_arguments = {
         SENSITIVE_ATTRIBUTES_PARAM_NAME: selections.attributes,
         f"{selections.loader_data.id}__params": selections.loader_data.parameters_value,
-        f"{selections.loader_model.id}__params": selections.loader_model.parameters_value
+        f"{selections.loader_model.id}__params": selections.loader_model.parameters_value,
     }
     for metric_component in selections.metrics:
-        pipeline_arguments[f"{metric_component.id}__params"] = metric_component.parameters_value
+        pipeline_arguments[
+            f"{metric_component.id}__params"
+        ] = metric_component.parameters_value
 
     # print("Experiments")
     # print(client.list_experiments())
@@ -140,13 +161,12 @@ def submit_default_pipeline(selections: Selections) -> str:
             run_name=selections.name,
             experiment_name=selections.group,
             arguments=pipeline_arguments,
-            enable_caching=False
+            enable_caching=False,
         )
     except Exception as e:
         print(result)
         print(repr(e))
         raise Exception("Failed to submit pipeline for execution to execution engine.")
-
 
     print(result)
     print(result.run_id)
@@ -169,13 +189,12 @@ def get_run_artifacts_from_kfp(run_id: str) -> RunResults:
         print(matches)
         artifact_links = []
         for item in matches:
-            if "new-metric" in item:
-                artifact_links.append(
-                    item.replace(
-                        "minio://mlpipeline/",
-                        file_client_address + "/artifacts/minio/mlpipeline/",
-                    ).replace("\\", "")
-                )
+            transformed_artifact_link = item.replace(
+                "minio://mlpipeline/",
+                file_client_address + "/artifacts/minio/mlpipeline/",
+            ).replace("\\", "")
+            if transformed_artifact_link not in artifact_links:
+                artifact_links.append(transformed_artifact_link)
         print("Artifact Links")
         print(artifact_links)
 

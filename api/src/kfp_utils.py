@@ -83,7 +83,10 @@ def check_components(component_list: list):
 
     for component in component_list:
         # if any of the inputs of the component has "system." as type, then it is a leaves component
-        if any("system." in input.type for input in component.component_spec.inputs.values()):
+        if any(
+            "system." in input.type
+            for input in component.component_spec.inputs.values()
+        ):
             leaves_components.append(component)
         else:
             root_components.append(component)
@@ -107,7 +110,9 @@ def check_components(component_list: list):
 
 def create_root_component_line(component):
     pipeline_string = ""
-    pipeline_string += f"\t{component.component_spec.name}_task = {component.component_spec.name}("
+    pipeline_string += (
+        f"\t{component.component_spec.name}_task = {component.component_spec.name}("
+    )
     root_component_params = ""
     for input in component.component_spec.inputs.keys():
         if root_component_params == "":
@@ -135,18 +140,22 @@ def create_root_component_line(component):
 
 
 def create_task_line(component, inputs_from_other_components):
-    component_line = f"\t{component.component_spec.name}_task = {component.component_spec.name}("
+    component_line = (
+        f"\t{component.component_spec.name}_task = {component.component_spec.name}("
+    )
 
     for input in component.component_spec.inputs.keys():
         if (
-                component.component_spec.inputs[input].optional is False
-                and "system." in component.component_spec.inputs[input].type
+            component.component_spec.inputs[input].optional is False
+            and "system." in component.component_spec.inputs[input].type
         ):
             for input_from_other_component in inputs_from_other_components:
                 if input in input_from_other_component:
                     component_line += f", {input_from_other_component}"
         else:
-            component_line += f", {input}={input}"  # check_conf_file(component, input, conf_file)
+            component_line += (
+                f", {input}={input}"  # check_conf_file(component, input, conf_file)
+            )
     component_line += ")\n"
     return component_line
 
@@ -193,16 +202,24 @@ def create_pipeline_body(components: list, conf_file: str = "conf.yaml"):
             if "system." in leaf.component_spec.inputs[input].type:
                 # Look for in the roots one component that has same type of output
                 for root in root_components:
-                    output_component = looking_for_outputs(root, leaf.component_spec.inputs[input])
+                    output_component = looking_for_outputs(
+                        root, leaf.component_spec.inputs[input]
+                    )
                     if output_component:
-                        inputs_from_other_components.append(f"{input}={output_component}")
+                        inputs_from_other_components.append(
+                            f"{input}={output_component}"
+                        )
                 # Look in the rest of leaves - removing from leaves_components
                 if rest_leaves:
                     # rest_leaves.remove(leaf)
                     for rest_leaf in rest_leaves:
-                        output_component = looking_for_outputs(rest_leaf, leaf.component_spec.inputs[input])
+                        output_component = looking_for_outputs(
+                            rest_leaf, leaf.component_spec.inputs[input]
+                        )
                         if output_component:
-                            inputs_from_other_components.append(f"{input}={output_component}")
+                            inputs_from_other_components.append(
+                                f"{input}={output_component}"
+                            )
         pipeline_string += create_task_line(leaf, inputs_from_other_components)
     pipeline_string = pipeline_string.replace("(, ", "(")
     pipeline_string = pipeline_string.replace("-", "_")
@@ -220,7 +237,9 @@ def create_pipeline_body(components: list, conf_file: str = "conf.yaml"):
 """
 
 
-def submit_default_pipeline(client: str, yaml_file: str, args: dict, caching: bool = False) -> str:
+def submit_default_pipeline(
+    client: str, yaml_file: str, args: dict, caching: bool = False
+) -> str:
     client = kfp.Client(host=client)
 
     result = client.create_run_from_pipeline_package(

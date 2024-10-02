@@ -68,8 +68,8 @@ COPY gunicorn_conf.py /gunicorn_conf.py
 RUN groupadd -g 2500 poetry && \
     useradd -m -u 2500 -g poetry poetry
 
-COPY --chown=poetry:poetry ./src /app
+COPY --chown=poetry:poetry ./src /app/src
 USER poetry
 WORKDIR /app
 
-CMD ["sh", "-c", ". /opt/pysetup/.venv/bin/activate ; gunicorn --worker-class uvicorn.workers.UvicornWorker --config /gunicorn_conf.py main:app"]
+CMD ["sh", "-c", ". /opt/pysetup/.venv/bin/activate ; gunicorn --worker-class uvicorn.workers.UvicornWorker --config /gunicorn_conf.py src.main:app"]

@@ -2,9 +2,12 @@ import json
 
 import yaml
 import os
+import requests
+from urllib.parse import urlparse
+from requests.exceptions import HTTPError, ConnectionError, Timeout, RequestException
 from typing import Dict
 from pathlib import Path
-from .models import Component as ComponentMeta
+from .models import Component as ComponentMeta, ApiResult, ResultIds
 
 from .dbops import ConfigDbHandler
 
@@ -49,6 +52,17 @@ def read_yaml_files(directory):
     return loaders
 
 
+def read_yaml_file(file_path: str):
+    loaders = []
+    try:
+        yaml_handler = YAMLHandler()
+        loader = yaml_handler.load_yaml_file(file_path)
+        loaders.append(loader)
+    except Exception as e:
+        print(e)
+    return loaders
+
+
 def save_parsed_components_to_db(components: list[ComponentMeta]):
     db_handler = ConfigDbHandler()
     db_handler.connect_to_db()
@@ -59,6 +73,56 @@ def save_parsed_components_to_db(components: list[ComponentMeta]):
 def import_components():
     components = read_yaml_files("/var/lib/components_metadata")
     save_parsed_components_to_db(components)
+
+
+def import_component(path: str):
+    components = read_yaml_file(path)
+    save_parsed_components_to_db(components)
+
+
+def save_file(url) -> str:
+    try:
+        # Parse the URL to get the path
+        parsed_url = urlparse(url).path
+        file_name = os.path.basename(parsed_url)
+        print(file_name)
+        if "_meta" in file_name:
+            destination = "/var/lib/components_metadata/" + file_name
+        else:
+            destination = "/var/lib/components_yaml/" + file_name
+        response = requests.get(
+            url, timeout=10
+        )  # Timeout to avoid user waiting response for too long
+        response.raise_for_status()
+        with open(destination, "wb") as file:
+            file.write(response.content)
+        print(f"File downloaded successfully to {destination}")
+    except HTTPError as http_err:
+        print(f"HTTP error occurred: {http_err}")
+    except ConnectionError as conn_err:
+        print(f"Error connecting to the server: {conn_err}")
+    except Timeout as timeout_err:
+        print(f"Request timed out: {timeout_err}")
+    except RequestException as req_err:
+        print(f"An error occurred: {req_err}")
+    except Exception as err:
+        print(f"An unexpected error occurred: {err}")
+    return destination
+
+
+def import_components_from_url(yaml_file, meta_yaml_file) -> ApiResult:
+    try:
+        save_file(yaml_file)
+        meta_location = save_file(meta_yaml_file)
+        import_component(meta_location)
+    except Exception as err:
+        print(f"An unexpected error occurred: {err}")
+        return ApiResult(
+            is_error=True,
+            result_message=f"An unexpected error occurred: {err}",
+            result_id=ResultIds.STATUS_ERROR.value,
+        )
+    return ApiResult()
 
 
 if __name__ == "__main__":

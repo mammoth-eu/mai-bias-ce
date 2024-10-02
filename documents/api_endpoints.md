@@ -3,6 +3,9 @@
 Here you can find documentation regarding the API endpoints used mostly for UI
 interface, front end website.
 
+Updated information can be found in the
+[API documentation](https://localhost:8000/docs)
+
 ## Wizard endpoints
 
 - GET /wizard/databias/model/{uuid}
@@ -14,6 +17,10 @@ interface, front end website.
 - GET /wizard/databias/results/{uuid}
 - GET /wizard/databias/runs
 - POST /wizard/store/{uuid}
+- POST /wizard/users/add
+- POST /wizard/import/component
+- GET /wizard/users/get
+- GET /wizard/users/delete/{user_id}
 
 First version sample json message
 
@@ -416,4 +423,86 @@ Example of the body of the message
     "url_data": "http://www.sampleurl.com",
     "url_model": "http://www.samplemodelurl.com"
   }
+```
+
+POST /wizard/users/add
+
+Example body of the message
+
+```json
+{
+    "email": "datam@example.com",
+    "username": "datam",
+    "enabled": true,
+    "firstName": "FirstData",
+    "lastName": "LastData",
+    "password": "data"
+}
+```
+
+Response example
+
+```json
+{
+    "is_error": false,
+    "result_id": "STATUS_OK",
+    "result_message": "OK"
+}
+```
+
+POST /wizard/import/component
+
+Example body of the message
+
+```json
+{
+  "yaml_file_url": "https://raw.githubusercontent.com/mammoth-eu/mammoth-commons/refs/heads/dev/component_metadata/data_graph.yaml",
+  "meta_yaml_file_url": "https://raw.githubusercontent.com/mammoth-eu/mammoth-commons/refs/heads/dev/catalogue/dataset_loaders/component_metadata/data_graph_meta.yaml"
+}
+```
+
+Response example
+
+```json
+{
+    "is_error": false,
+    "result_id": "STATUS_OK",
+    "result_message": "OK"
+}
+```
+
+GET /wizard/users/get
+
+Response example
+
+```json
+{
+  "is_error": false,
+  "result_id": "STATUS_OK",
+  "result_message": "OK",
+  "users": [
+    {
+      "email": "user@user.com",
+      "user_id": "bf39a54e-d0ac-4ffa-8703-5922df790a7e",
+      "username": "user"
+    },
+    {
+      "email": "user1@user.com",
+      "user_id": "7575970b-147c-46f9-9c7a-1f5228bfbada",
+      "username": "user1"
+    }
+  ]
+}
+```
+
+GET /wizard/users/delete/{user_id}
+
+Response example
+
+```json
+{
+    "is_error": false,
+    "result_id": "STATUS_OK",
+    "result_message": "OK"
+}
 ```
