@@ -99,3 +99,40 @@ def delete_kc_user(keycloak_user_id: str) -> ApiResult:
             status_code=502,
         )
     return ApiResult()
+
+
+def handle_default_user() -> bool:
+    keycloak_admin = __connect_to_keycloak__()
+    print("Checking for default toolkit user")
+    if keycloak_admin.users_count() == 0:
+        print("There are no active users")
+        user_info = UserInfo(
+            username="demo",
+            password="demo",
+            email="demo@demo.demo"
+        )
+        try:
+            print("Creating default toolkit user")
+            keycloak_admin.create_user(
+                {
+                    "email": user_info.email,
+                    "username": user_info.username,
+                    "enabled": True,
+                    "firstName": user_info.firstname,
+                    "lastName": user_info.lastname,
+                    "credentials": [
+                        {
+                            "value": user_info.password,
+                            "type": "password",
+                        }
+                    ],
+                }
+            )
+            return True
+        except Exception as err:
+            print(f"Cannot create default demo user: {err}")
+            return False
+    else:
+        print("Users exist")
+        return True
+
