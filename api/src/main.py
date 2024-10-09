@@ -66,8 +66,11 @@ if connection_status:
 
 @app.get("/")
 async def root():
-    handle_default_user()
-    return {"message": "Hello World"}
+    status = handle_default_user()
+    if status:
+        return {"message": "OK"}
+    else:
+        return {"message": "Error creating default user"}
 
 
 @app.get("/__health")
