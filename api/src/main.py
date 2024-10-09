@@ -13,7 +13,7 @@ from .config.config import (
     API_POSTGRES_PORT,
 )
 from .dbops import ConfigDbHandler
-from .keycloak_handler import create_user, delete_kc_user, get_kc_users
+from .keycloak_handler import create_user, delete_kc_user, get_kc_users, handle_default_user
 from .models import ComponentUrls, UserInfo, UserList
 from .yaml_handler import import_components, import_components_from_url
 from .yaml_attributes_handler import import_attributes
@@ -66,6 +66,7 @@ if connection_status:
 
 @app.get("/")
 async def root():
+    handle_default_user()
     return {"message": "Hello World"}
 
 
