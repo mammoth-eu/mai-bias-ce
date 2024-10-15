@@ -1,5 +1,6 @@
 import enum
 import json
+import time
 import uuid
 from typing import List
 
@@ -51,6 +52,9 @@ class JSONEncodedDict(TypeDecorator):
             value = json.loads(value)
         return value
 
+
+MAX_RETRIES_FOR_DB_CONNECT = 5
+SLEEP_TIME_SECONDS = 10
 
 class Base(DeclarativeBase):
     pass
@@ -157,14 +161,22 @@ class ConfigDbHandler:
     session: any
 
     def connect_to_db(self) -> bool:
-        try:
-            # Create an engine that connects to the PostgreSQL database
-            self.engine = create_engine(CONNECTION, echo=True)
-            print("Connection to DB success")
-            return True
-        except Exception:
-            print("Connection to DB failed")
-            return False
+        retry_counter = 0
+        while retry_counter < MAX_RETRIES_FOR_DB_CONNECT:
+            try:
+                # Create an engine that connects to the PostgreSQL database
+                self.engine = create_engine(CONNECTION, echo=True)
+                print("Connection to DB success")
+                return True
+            except Exception:
+                print("Connection to DB failed")
+                if retry_counter > MAX_RETRIES_FOR_DB_CONNECT:
+                    return False
+                else:
+                    print(f"Will retry db connection for {retry_counter} times in {SLEEP_TIME_SECONDS} seconds")
+                    time.sleep(SLEEP_TIME_SECONDS)
+                retry_counter += 1
+
 
     def disconnect_db(self) -> bool:
         try:

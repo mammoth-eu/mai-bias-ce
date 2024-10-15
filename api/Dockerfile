@@ -37,7 +37,7 @@ COPY ./poetry.lock ./pyproject.toml ./
 RUN poetry install --no-root
 
 # dev stage uses uvicorn server for development runs only
-FROM python-base as development
+FROM python-base AS development
 ENV FASTAPI_ENV=dev
 
 # Copying poetry and venv into image
