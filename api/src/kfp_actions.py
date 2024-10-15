@@ -81,7 +81,7 @@ def create_pipeline_file_imports(selections: Selections) -> str:
     )
     for metric_component in selections.metrics:
         file_imports_content += (
-            f"{metric_component.id} = (components.load_component_from_file"
+            f"{metric_component.id} = components.load_component_from_file"
             f'("/var/lib/components_yaml/{metric_component.id}.yaml")\n\n'
         )
     print(f"File Import Contents: {file_imports_content}")
