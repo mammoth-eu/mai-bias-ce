@@ -128,8 +128,8 @@ class Component(Base):
     short_id: Mapped[str] = mapped_column(String(70), unique=True)
     name: Mapped[str] = mapped_column(String(256))
     filename: Mapped[str] = mapped_column(String(256))
-    description: Mapped[str] = mapped_column(String(1024))
-    parameter_info: Mapped[str] = mapped_column(String(1024))
+    description: Mapped[str] = mapped_column(String(4096))
+    parameter_info: Mapped[str] = mapped_column(String(4096))
     parameter_default: Mapped[dict | list] = mapped_column(
         MutableDict.as_mutable(JSONEncodedDict), nullable=False, default={}
     )

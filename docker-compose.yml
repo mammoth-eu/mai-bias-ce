@@ -10,7 +10,7 @@ volumes:
 
 services:
   keycloak-postgres:
-    image: postgres:14.5-bullseye
+    image: postgres:16.1-bookworm
     restart: unless-stopped
     volumes:
       - keycloak-postgres:/var/lib/postgresql/data
@@ -22,7 +22,8 @@ services:
       - keycloak
 
   keycloak:
-    build: keycloak
+    image: mammotheu/mt_keycloak:v0001
+    #build: keycloak
     restart: unless-stopped
     environment:
       KC_DB: postgres
@@ -44,7 +45,12 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json
+      - ./realm-export.json:/opt/keycloak/data/import/realm-export.json
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080;echo -e \"GET /health/ready HTTP/1.1\r\nhost: http://localhost\r\nConnection: close\r\n\r\n\" >&3;grep \"HTTP/1.1 200 OK\" <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 50
 
 
   krakend:
@@ -62,9 +68,10 @@ services:
           - krakend.local.exus.ai
 
   api:
+    #image: mammotheu/mt_api:v0014
     build:
-      context: ./api
-      target: development
+       context: ./api
+       target: development
     restart: unless-stopped
     environment:
       API_POSTGRES_USER: ${API_POSTGRES_USER}
@@ -85,7 +92,10 @@ services:
     ports:
       - "8000:8000"
     depends_on:
-      - api-db
+      keycloak:
+        condition: service_healthy
+      api-db:
+        condition: service_healthy
     networks:
       krakend: {}
     volumes:
@@ -105,6 +115,11 @@ services:
       - "${API_POSTGRES_PORT}:5432"
     volumes:
       - api-postgres:/var/lib/apipostgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "sh -c 'pg_isready -U ${API_POSTGRES_USER} -d ${API_POSTGRES_DATABASE}'"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     environment:
       POSTGRES_USER: "${API_POSTGRES_USER}"
       POSTGRES_PASSWORD: "${API_POSTGRES_PASSWORD}"
@@ -119,5 +134,15 @@ services:
       - api-db
     ports:
       - 8090:8080
+    networks:
+      krakend: {}
+
+  mammoth-fe:
+    image: mammotheu/mt_ui:v0002
+    # build:
+    #   context: ./
+    restart: unless-stopped
+    ports:
+      - "5173:80"
     networks:
       krakend: {}

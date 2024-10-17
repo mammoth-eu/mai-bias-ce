@@ -43,6 +43,11 @@ if connection_status:
     db_handler.create_tables()
     import_components()
     import_attributes()
+kc_status = handle_default_user()
+if kc_status:
+    print("Default user created")
+else:
+    print("Error creating default user")
 
 
 # origins = [
@@ -66,11 +71,12 @@ if connection_status:
 
 @app.get("/")
 async def root():
-    status = handle_default_user()
-    if status:
-        return {"message": "OK"}
-    else:
-        return {"message": "Error creating default user"}
+    return {"message": "OK"}
+    # status = handle_default_user()
+    # if status:
+    #     return {"message": "OK"}
+    # else:
+    #     return {"message": "Error creating default user"}
 
 
 @app.get("/__health")

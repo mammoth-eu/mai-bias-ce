@@ -106,7 +106,6 @@ def create_pipeline(selections: Selections) -> str:
 
 
 def create_pipeline_yaml(selections: Selections) -> str:
-    # Debug function temp
     create_pipeline_file_imports(selections)
     pipeline_content = create_pipeline(selections)
     print(f"Pipeline TOTAL content: {pipeline_content}")
@@ -154,6 +153,8 @@ def submit_default_pipeline(selections: Selections) -> str:
     # print(client.list_experiments())
     print("GENERATED ACTION INFO FOR PIPELINES")
     print(pipeline_arguments)
+
+    print(f"Pipeline yaml path: {pipeline_yaml_path}")
 
     try:
         result = client.create_run_from_pipeline_package(
