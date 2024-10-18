@@ -1,7 +1,7 @@
 # PIPELINE DEFINITION
 # Name: data-images
 # Inputs:
-#    data_images__params: dict [Default: {'target': '', 'batch_size': 4.0, 'path': '', 'data_transform': '', 'shuffle': False, 'root_dir': './'}]
+#    data_images__params: dict [Default: {'image_root_dir': '', 'transform_variable': 'transform', 'path': '', 'data_transform_path': '', 'shuffle': False, 'batch_size': 4.0, 'target': '', 'safe_libraries': 'torchvision'}]
 # Outputs:
 #    Output: str
 #    output: system.Dataset
@@ -13,11 +13,13 @@ components:
         data_images__params:
           defaultValue:
             batch_size: 4.0
-            data_transform: ''
+            data_transform_path: ''
+            image_root_dir: ''
             path: ''
-            root_dir: ./
+            safe_libraries: torchvision
             shuffle: false
             target: ''
+            transform_variable: transform
           isOptional: true
           parameterType: STRUCT
     outputDefinitions:
@@ -43,12 +45,12 @@ deploymentSpec:
         - -c
         - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
           \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
-          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons'\
-          \ 'torch' 'torchvision' && \"$0\" \"$@\"\n"
+          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons[deployment]'\
+          \ 'torch' 'torchvision' 'pandas' && \"$0\" \"$@\"\n"
         - python3
         - -m
         - kfp.dsl.executor_main
-        image: mammotheu/data_images:v0020
+        image: mammotheu/data_images:v0024
 pipelineInfo:
   name: data-images
 root:
@@ -81,11 +83,13 @@ root:
       data_images__params:
         defaultValue:
           batch_size: 4.0
-          data_transform: ''
+          data_transform_path: ''
+          image_root_dir: ''
           path: ''
-          root_dir: ./
+          safe_libraries: torchvision
           shuffle: false
           target: ''
+          transform_variable: transform
         isOptional: true
         parameterType: STRUCT
   outputDefinitions:

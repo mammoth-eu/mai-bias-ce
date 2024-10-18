@@ -43,7 +43,7 @@ deploymentSpec:
         - python3
         - -m
         - kfp.dsl.executor_main
-        image: mammotheu/model_onnx:v0022
+        image: mammotheu/model_onnx:v0024
 pipelineInfo:
   name: model-onnx
 root:

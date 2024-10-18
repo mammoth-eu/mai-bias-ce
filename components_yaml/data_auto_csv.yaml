@@ -1,16 +1,16 @@
 # PIPELINE DEFINITION
-# Name: model-onnx-ensemble
+# Name: data-auto-csv
 # Inputs:
-#    model_onnx_ensemble__params: dict [Default: {'path': ''}]
+#    data_auto_csv__params: dict [Default: {'path': ''}]
 # Outputs:
 #    Output: str
-#    output: system.Model
+#    output: system.Dataset
 components:
-  comp-model-onnx-ensemble:
-    executorLabel: exec-model-onnx-ensemble
+  comp-data-auto-csv:
+    executorLabel: exec-data-auto-csv
     inputDefinitions:
       parameters:
-        model_onnx_ensemble__params:
+        data_auto_csv__params:
           defaultValue:
             path: ''
           isOptional: true
@@ -19,33 +19,33 @@ components:
       artifacts:
         output:
           artifactType:
-            schemaTitle: system.Model
+            schemaTitle: system.Dataset
             schemaVersion: 0.0.1
       parameters:
         Output:
           parameterType: STRING
 deploymentSpec:
   executors:
-    exec-model-onnx-ensemble:
+    exec-data-auto-csv:
       container:
         args:
         - --executor_input
         - '{{$}}'
         - --function_to_execute
-        - model_onnx_ensemble
+        - data_auto_csv
         command:
         - sh
         - -c
         - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
           \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
-          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons'\
-          \ && \"$0\" \"$@\"\n"
+          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons[deployment]'\
+          \ 'pandas' && \"$0\" \"$@\"\n"
         - python3
         - -m
         - kfp.dsl.executor_main
-        image: mammotheu/model_onnx_ensemble:v0020
+        image: mammotheu/data_auto_csv:v0024
 pipelineInfo:
-  name: model-onnx-ensemble
+  name: data-auto-csv
 root:
   dag:
     outputs:
@@ -53,27 +53,27 @@ root:
         output:
           artifactSelectors:
           - outputArtifactKey: output
-            producerSubtask: model-onnx-ensemble
+            producerSubtask: data-auto-csv
       parameters:
         Output:
           valueFromParameter:
             outputParameterKey: Output
-            producerSubtask: model-onnx-ensemble
+            producerSubtask: data-auto-csv
     tasks:
-      model-onnx-ensemble:
+      data-auto-csv:
         cachingOptions:
           enableCache: true
         componentRef:
-          name: comp-model-onnx-ensemble
+          name: comp-data-auto-csv
         inputs:
           parameters:
-            model_onnx_ensemble__params:
-              componentInputParameter: model_onnx_ensemble__params
+            data_auto_csv__params:
+              componentInputParameter: data_auto_csv__params
         taskInfo:
-          name: model-onnx-ensemble
+          name: data-auto-csv
   inputDefinitions:
     parameters:
-      model_onnx_ensemble__params:
+      data_auto_csv__params:
         defaultValue:
           path: ''
         isOptional: true
@@ -82,7 +82,7 @@ root:
     artifacts:
       output:
         artifactType:
-          schemaTitle: system.Model
+          schemaTitle: system.Dataset
           schemaVersion: 0.0.1
     parameters:
       Output:

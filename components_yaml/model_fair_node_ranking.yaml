@@ -39,12 +39,12 @@ deploymentSpec:
         - -c
         - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
           \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
-          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons'\
+          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons[deployment]'\
           \ 'pygrank' && \"$0\" \"$@\"\n"
         - python3
         - -m
         - kfp.dsl.executor_main
-        image: mammotheu/model_fair_node_ranking:v0020
+        image: mammotheu/model_fair_node_ranking:v0024
 pipelineInfo:
   name: model-fair-node-ranking
 root:

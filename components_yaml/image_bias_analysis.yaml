@@ -1,7 +1,8 @@
 # PIPELINE DEFINITION
 # Name: image-bias-analysis
 # Inputs:
-#    image_bias_analysis__params: dict [Default: {'task': ''}]
+#    dataset: system.Dataset
+#    image_bias_analysis__params: dict [Default: {'task': 'None'}]
 #    model: system.Model
 #    sensitive: list
 # Outputs:
@@ -11,6 +12,10 @@ components:
     executorLabel: exec-image-bias-analysis
     inputDefinitions:
       artifacts:
+        dataset:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
         model:
           artifactType:
             schemaTitle: system.Model
@@ -18,7 +23,7 @@ components:
       parameters:
         image_bias_analysis__params:
           defaultValue:
-            task: ''
+            task: None
           isOptional: true
           parameterType: STRUCT
         sensitive:
@@ -43,12 +48,12 @@ deploymentSpec:
         - -c
         - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
           \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
-          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons'\
+          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons[deployment]'\
           \ 'torch' 'torchvision' 'cvbiasmitigation' && \"$0\" \"$@\"\n"
         - python3
         - -m
         - kfp.dsl.executor_main
-        image: mammotheu/image_bias_analysis:v0020
+        image: mammotheu/image_bias_analysis:v0024
 pipelineInfo:
   name: image-bias-analysis
 root:
@@ -67,6 +72,8 @@ root:
           name: comp-image-bias-analysis
         inputs:
           artifacts:
+            dataset:
+              componentInputArtifact: dataset
             model:
               componentInputArtifact: model
           parameters:
@@ -78,6 +85,10 @@ root:
           name: image-bias-analysis
   inputDefinitions:
     artifacts:
+      dataset:
+        artifactType:
+          schemaTitle: system.Dataset
+          schemaVersion: 0.0.1
       model:
         artifactType:
           schemaTitle: system.Model
@@ -85,7 +96,7 @@ root:
     parameters:
       image_bias_analysis__params:
         defaultValue:
-          task: ''
+          task: None
         isOptional: true
         parameterType: STRUCT
       sensitive:

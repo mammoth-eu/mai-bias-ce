@@ -1,16 +1,16 @@
 # PIPELINE DEFINITION
-# Name: data-csv
+# Name: data-custom-csv
 # Inputs:
-#    data_csv__params: dict [Default: {'path': '', 'skip_invalid_lines': True, 'categorical': 'None', 'delimiter': ',', 'numeric': 'None', 'label': 'None'}]
+#    data_custom_csv__params: dict [Default: {'path': '', 'skip_invalid_lines': True, 'categorical': 'None', 'delimiter': ',', 'numeric': 'None', 'label': 'None'}]
 # Outputs:
 #    Output: str
 #    output: system.Dataset
 components:
-  comp-data-csv:
-    executorLabel: exec-data-csv
+  comp-data-custom-csv:
+    executorLabel: exec-data-custom-csv
     inputDefinitions:
       parameters:
-        data_csv__params:
+        data_custom_csv__params:
           defaultValue:
             categorical: None
             delimiter: ','
@@ -31,13 +31,13 @@ components:
           parameterType: STRING
 deploymentSpec:
   executors:
-    exec-data-csv:
+    exec-data-custom-csv:
       container:
         args:
         - --executor_input
         - '{{$}}'
         - --function_to_execute
-        - data_csv
+        - data_custom_csv
         command:
         - sh
         - -c
@@ -48,9 +48,9 @@ deploymentSpec:
         - python3
         - -m
         - kfp.dsl.executor_main
-        image: mammotheu/data_csv:v0022
+        image: mammotheu/data_custom_csv:v0024
 pipelineInfo:
-  name: data-csv
+  name: data-custom-csv
 root:
   dag:
     outputs:
@@ -58,27 +58,27 @@ root:
         output:
           artifactSelectors:
           - outputArtifactKey: output
-            producerSubtask: data-csv
+            producerSubtask: data-custom-csv
       parameters:
         Output:
           valueFromParameter:
             outputParameterKey: Output
-            producerSubtask: data-csv
+            producerSubtask: data-custom-csv
     tasks:
-      data-csv:
+      data-custom-csv:
         cachingOptions:
           enableCache: true
         componentRef:
-          name: comp-data-csv
+          name: comp-data-custom-csv
         inputs:
           parameters:
-            data_csv__params:
-              componentInputParameter: data_csv__params
+            data_custom_csv__params:
+              componentInputParameter: data_custom_csv__params
         taskInfo:
-          name: data-csv
+          name: data-custom-csv
   inputDefinitions:
     parameters:
-      data_csv__params:
+      data_custom_csv__params:
         defaultValue:
           categorical: None
           delimiter: ','

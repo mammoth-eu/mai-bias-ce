@@ -1,27 +1,25 @@
 # PIPELINE DEFINITION
-# Name: data-csv-rankings
+# Name: data-image-pairs
 # Inputs:
-#    data_csv_rankings__params: dict [Default: {'path': '', 'on_bad_lines': 'skip', 'categorical': ['Gender', 'Nationality'], 'delimiter': ',', 'numeric': ['Ranking', 'Value'], 'labels': 'None'}]
+#    data_image_pairs__params: dict [Default: {'image_root_dir': './', 'batch_size': 4.0, 'path': '', 'shuffle': False, 'img2_path_format': '{root}/{col}/{id}.png', 'img1_path_format': '{root}/{col}/{id}.png', 'target': '', 'data_transform': ''}]
 # Outputs:
 #    Output: str
 #    output: system.Dataset
 components:
-  comp-data-csv-rankings:
-    executorLabel: exec-data-csv-rankings
+  comp-data-image-pairs:
+    executorLabel: exec-data-image-pairs
     inputDefinitions:
       parameters:
-        data_csv_rankings__params:
+        data_image_pairs__params:
           defaultValue:
-            categorical:
-            - Gender
-            - Nationality
-            delimiter: ','
-            labels: None
-            numeric:
-            - Ranking
-            - Value
-            on_bad_lines: skip
+            batch_size: 4.0
+            data_transform: ''
+            image_root_dir: ./
+            img1_path_format: '{root}/{col}/{id}.png'
+            img2_path_format: '{root}/{col}/{id}.png'
             path: ''
+            shuffle: false
+            target: ''
           isOptional: true
           parameterType: STRUCT
     outputDefinitions:
@@ -35,26 +33,26 @@ components:
           parameterType: STRING
 deploymentSpec:
   executors:
-    exec-data-csv-rankings:
+    exec-data-image-pairs:
       container:
         args:
         - --executor_input
         - '{{$}}'
         - --function_to_execute
-        - data_csv_rankings
+        - data_image_pairs
         command:
         - sh
         - -c
         - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
           \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
-          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons'\
-          \ && \"$0\" \"$@\"\n"
+          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons[deployment]'\
+          \ 'torch' 'torchvision' 'pandas' && \"$0\" \"$@\"\n"
         - python3
         - -m
         - kfp.dsl.executor_main
-        image: mammotheu/data_csv_rankings:v0022
+        image: mammotheu/data_image_pairs:v0024
 pipelineInfo:
-  name: data-csv-rankings
+  name: data-image-pairs
 root:
   dag:
     outputs:
@@ -62,38 +60,36 @@ root:
         output:
           artifactSelectors:
           - outputArtifactKey: output
-            producerSubtask: data-csv-rankings
+            producerSubtask: data-image-pairs
       parameters:
         Output:
           valueFromParameter:
             outputParameterKey: Output
-            producerSubtask: data-csv-rankings
+            producerSubtask: data-image-pairs
     tasks:
-      data-csv-rankings:
+      data-image-pairs:
         cachingOptions:
           enableCache: true
         componentRef:
-          name: comp-data-csv-rankings
+          name: comp-data-image-pairs
         inputs:
           parameters:
-            data_csv_rankings__params:
-              componentInputParameter: data_csv_rankings__params
+            data_image_pairs__params:
+              componentInputParameter: data_image_pairs__params
         taskInfo:
-          name: data-csv-rankings
+          name: data-image-pairs
   inputDefinitions:
     parameters:
-      data_csv_rankings__params:
+      data_image_pairs__params:
         defaultValue:
-          categorical:
-          - Gender
-          - Nationality
-          delimiter: ','
-          labels: None
-          numeric:
-          - Ranking
-          - Value
-          on_bad_lines: skip
+          batch_size: 4.0
+          data_transform: ''
+          image_root_dir: ./
+          img1_path_format: '{root}/{col}/{id}.png'
+          img2_path_format: '{root}/{col}/{id}.png'
           path: ''
+          shuffle: false
+          target: ''
         isOptional: true
         parameterType: STRUCT
   outputDefinitions:
