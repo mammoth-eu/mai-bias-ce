@@ -1,5 +1,6 @@
 # Generate pipeline functions
 import kfp
+import re
 
 """
     When creating a KFP pipeline, the inputs are connected
@@ -52,6 +53,8 @@ def generate_pipeline_function(name: str, components: list):
     # first component mandatory inputs
     pipeline_string += "def pipeline("
     parameters_string = ""
+    # Regular expression to match duplicate occurrences of sensitive:List
+    pattern = r"(sensitive:List.*?),\s*sensitive:List"
     for component in components:
         for input in component._component_inputs:
             input_type = component.component_spec.inputs[input].type
@@ -62,7 +65,8 @@ def generate_pipeline_function(name: str, components: list):
                     parameters_string += f"{input}:{input_type}"
                 else:
                     parameters_string += f", {input}:{input_type}"
-    pipeline_string += parameters_string + "):\n"
+    clean_parameters_string = re.sub(pattern, r"\1", parameters_string)
+    pipeline_string += clean_parameters_string + "):\n"
     return pipeline_string
 
 
