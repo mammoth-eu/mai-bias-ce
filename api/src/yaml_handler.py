@@ -44,9 +44,12 @@ def read_yaml_files(directory):
     try:
         for file in os.listdir(directory):
             if file.endswith(".yaml"):
-                yaml_handler = YAMLHandler()
-                loader = yaml_handler.load_yaml_file(os.path.join(directory, file))
-                loaders.append(loader)
+                try:
+                    yaml_handler = YAMLHandler()
+                    loader = yaml_handler.load_yaml_file(os.path.join(directory, file))
+                    loaders.append(loader)
+                except Exception as e:
+                    print('ERROR_COMPONENT:', e)
     except Exception as e:
         print(e)
     return loaders

@@ -138,11 +138,16 @@ services:
       krakend: {}
 
   mammoth-fe:
-    image: mammotheu/mt_ui:v0002
+    image: mammotheu/mt_ui:v0005
     # build:
     #   context: ./
     restart: unless-stopped
-    ports:
+    ports:      
       - "5173:80"
+    depends_on:
+      keycloak:
+          condition: service_healthy
+      api-db:
+        condition: service_healthy
     networks:
       krakend: {}

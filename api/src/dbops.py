@@ -399,37 +399,37 @@ class ConfigDbHandler:
                 session, ComponentTypesEnum.METRIC, None
             )
 
-    def get_metric_components_with(self, in_types: list[str]) -> list[Component]:
-        with Session(self.engine) as session:
-            stmt = (
-                select(Component)
-                .join(Component.input_outputs)
-                .where(
-                    (
-                        (Component.type == ComponentTypesEnum.METRIC)
-                        & (InOutTypes.type == InOutTypesEnum.IN)
-                    )
-                )
-                .order_by(Component.name)
-            )
-            db_components = session.execute(stmt)
-            print(db_components)
-            proper_components = []
-            for row in db_components:
-                types_found = 0
-                print(row)
-                print(row.Component.name)
-                print(row.Component.input_outputs)
-                row_input_outputs = row.Component.input_outputs
-                for in_out_type in row_input_outputs:
-                    print(in_out_type.name)
-                    if in_out_type.name in in_types:
-                        print(f"{in_out_type.name} detected")
-                        types_found += 1
-                if types_found == len(in_types):
-                    print(f"{row.Component.name} component is compatible")
-                    proper_components.append(row)
-            return proper_components
+    # def get_metric_components_with(self, in_types: list[str]) -> list[Component]:
+    #     with Session(self.engine) as session:
+    #         stmt = (
+    #             select(Component)
+    #             .join(Component.input_outputs)
+    #             .where(
+    #                 (
+    #                     (Component.type == ComponentTypesEnum.METRIC)
+    #                     & (InOutTypes.type == InOutTypesEnum.IN)
+    #                 )
+    #             )
+    #             .order_by(Component.name)
+    #         )
+    #         db_components = session.execute(stmt)
+    #         print(db_components)
+    #         proper_components = []
+    #         for row in db_components:
+    #             types_found = 0
+    #             print(row)
+    #             print(row.Component.name)
+    #             print(row.Component.input_outputs)
+    #             row_input_outputs = row.Component.input_outputs
+    #             for in_out_type in row_input_outputs:
+    #                 print(in_out_type.name)
+    #                 if in_out_type.name in in_types:
+    #                     print(f"{in_out_type.name} detected")
+    #                     types_found += 1
+    #             if types_found == len(in_types):
+    #                 print(f"{row.Component.name} component is compatible")
+    #                 proper_components.append(row)
+    #         return proper_components
 
     def add_components(self, components: [ModelComponent]):
         with Session(self.engine) as session:
@@ -591,6 +591,7 @@ class ConfigDbHandler:
     def get_api_data_components(self) -> list[ModelComponent]:
         return self.get_api_components(ComponentTypesEnum.LOADER_DATA)
 
+    # Find compatible metric components
     def get_api_metric_components_with(
         self, loader_data_id: str, loader_model_id: str
     ) -> list[Component]:
@@ -639,7 +640,7 @@ class ConfigDbHandler:
                     if in_out_type.name in in_types:
                         print(f"{in_out_type.name} detected")
                         types_found += 1
-                if types_found == len(in_types):
+                if types_found == len(row_input_outputs):
                     print(f"{row.Component.name} component is compatible")
                     if row.Component.short_id not in inserted_components:
                         inserted_components.append(row.Component.short_id)
@@ -730,7 +731,7 @@ class ConfigDbHandler:
                         if in_out_type.name in in_types:
                             print(f"{in_out_type.name} detected")
                             types_found += 1
-                    if types_found == len(in_types):
+                    if types_found == len(row_input_outputs):
                         print(f"{row.Component.name} component is compatible")
                         if row.Component.short_id not in inserted_components:
                             inserted_components.append(row.Component.short_id)

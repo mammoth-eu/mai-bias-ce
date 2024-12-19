@@ -1,0 +1,186 @@
+# PIPELINE DEFINITION
+# Name: run-components
+# Inputs:
+#    data_auto_csv__params: dict
+#    model_card__params: dict
+#    model_onnx__params: dict
+#    sensitive: list
+components:
+  comp-data-auto-csv:
+    executorLabel: exec-data-auto-csv
+    inputDefinitions:
+      parameters:
+        data_auto_csv__params:
+          defaultValue:
+            max_discrete: 10.0
+            path: ''
+          isOptional: true
+          parameterType: STRUCT
+    outputDefinitions:
+      artifacts:
+        output:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+  comp-model-card:
+    executorLabel: exec-model-card
+    inputDefinitions:
+      artifacts:
+        dataset:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        model:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+      parameters:
+        model_card__params:
+          defaultValue:
+            compare_groups: None
+            intersectional: false
+          isOptional: true
+          parameterType: STRUCT
+        sensitive:
+          parameterType: LIST
+    outputDefinitions:
+      artifacts:
+        output:
+          artifactType:
+            schemaTitle: system.Markdown
+            schemaVersion: 0.0.1
+  comp-model-onnx:
+    executorLabel: exec-model-onnx
+    inputDefinitions:
+      parameters:
+        model_onnx__params:
+          defaultValue:
+            path: ''
+          isOptional: true
+          parameterType: STRUCT
+    outputDefinitions:
+      artifacts:
+        output:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+deploymentSpec:
+  executors:
+    exec-data-auto-csv:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - data_auto_csv
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons[deployment]'\
+          \ 'pandas' && \"$0\" \"$@\"\n"
+        - python3
+        - -m
+        - kfp.dsl.executor_main
+        image: mammotheu/data_auto_csv:v0025
+    exec-model-card:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - model_card
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons[deployment]'\
+          \ 'fairbench' && \"$0\" \"$@\"\n"
+        - python3
+        - -m
+        - kfp.dsl.executor_main
+        image: mammotheu/model_card:v0025
+    exec-model-onnx:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - model_onnx
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons[deployment]'\
+          \ 'onnxruntime' && \"$0\" \"$@\"\n"
+        - python3
+        - -m
+        - kfp.dsl.executor_main
+        image: mammotheu/model_onnx:v0026
+pipelineInfo:
+  name: run-components
+root:
+  dag:
+    tasks:
+      data-auto-csv:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-data-auto-csv
+        inputs:
+          parameters:
+            data_auto_csv__params:
+              componentInputParameter: data_auto_csv__params
+        taskInfo:
+          name: data-auto-csv
+      model-card:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-model-card
+        dependentTasks:
+        - data-auto-csv
+        - model-onnx
+        inputs:
+          artifacts:
+            dataset:
+              taskOutputArtifact:
+                outputArtifactKey: output
+                producerTask: data-auto-csv
+            model:
+              taskOutputArtifact:
+                outputArtifactKey: output
+                producerTask: model-onnx
+          parameters:
+            model_card__params:
+              componentInputParameter: model_card__params
+            sensitive:
+              componentInputParameter: sensitive
+        taskInfo:
+          name: model-card
+      model-onnx:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-model-onnx
+        inputs:
+          parameters:
+            model_onnx__params:
+              componentInputParameter: model_onnx__params
+        taskInfo:
+          name: model-onnx
+  inputDefinitions:
+    parameters:
+      data_auto_csv__params:
+        parameterType: STRUCT
+      model_card__params:
+        parameterType: STRUCT
+      model_onnx__params:
+        parameterType: STRUCT
+      sensitive:
+        parameterType: LIST
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.9.0

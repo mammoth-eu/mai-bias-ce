@@ -36,11 +36,11 @@ class Component(ApiRequest):
     name: str
     description: str
     file_name: str | None
-    parameter_info: str | None
-    parameter_default: dict | None
+    parameter_info: str | None = None
+    parameter_default: dict | None = None
     component_type: ComponentType
-    input_types: list[str] | None
-    output_types: list[str] | None
+    input_types: list[str] | None = None
+    output_types: list[str] | None = None
 
 
 class RunResult(ApiResult):

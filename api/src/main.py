@@ -26,6 +26,8 @@ from src.models import (
     ApiResult,
 )
 
+from src.attributes_handler import sensitive_attributes_suggestions
+
 app = FastAPI(
     title="MAMMOTh toolkit configuration engine API",
     description="""
@@ -233,7 +235,10 @@ def get_attributes(
     result_json = json.loads(selection.model_dump_json())
     print(result_json)
     data = Data(
-        attributes=db_handler.get_api_attributes_for_domain(result_json["domain"])
+        attributes=sensitive_attributes_suggestions(
+        csv_url=selection.loader_data.parameters_value['path'],
+        domain_attributes=db_handler.get_api_attributes_for_domain(result_json["domain"])
+        )
     )
     result = WizardInformation(
         selections=selection,
