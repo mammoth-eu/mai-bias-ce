@@ -40,21 +40,22 @@ deploymentSpec:
     exec-model-card:
       container:
         args:
-          - --executor_input
-          - '{{$}}'
-          - --function_to_execute
-          - model_card
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - model_card
         command:
-          - sh
-          - -c
-          - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
           \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
-          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons[deployment]'\
-          \ 'fairbench' && \"$0\" \"$@\"\n"
-          - python3
-          - -m
-          - kfp.dsl.executor_main
-        image: mammotheu/model_card:v0032
+          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons[deployment]==0.0.38'\
+          \ 'fairbench' 'pandas' 'onnxruntime' 'ucimlrepo' 'pygrank' && \"$0\" \"\
+          $@\"\n"
+        - python3
+        - -m
+        - kfp.dsl.executor_main
+        image: mammotheu/model_card:v0036
 pipelineInfo:
   name: model-card
 root:
@@ -63,8 +64,8 @@ root:
       artifacts:
         output:
           artifactSelectors:
-            - outputArtifactKey: output
-              producerSubtask: model-card
+          - outputArtifactKey: output
+            producerSubtask: model-card
     tasks:
       model-card:
         cachingOptions:
@@ -110,4 +111,4 @@ root:
           schemaTitle: system.Markdown
           schemaVersion: 0.0.1
 schemaVersion: 2.1.0
-sdkVersion: kfp-2.10.1
+sdkVersion: kfp-2.11.0

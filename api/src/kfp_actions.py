@@ -89,20 +89,24 @@ def create_pipeline_file_imports(selections: Selections) -> str:
 
 
 def create_pipeline(selections: Selections) -> str:
-    # Do actions for creation here
-    components_list = [
-        get_yaml_component_from_name(selections.loader_model.id),
-        get_yaml_component_from_name(selections.loader_data.id),
-    ]
-    for metric_components in selections.metrics:
-        components_list.append(get_yaml_component_from_name(metric_components.id))
-    print(f"Components list size: {len(components_list)}")
-    pipeline_content = create_pipeline_file_imports(selections)
-    pipeline_content += create_pipeline_function(selections.name, components_list)
-    pipeline_content += (
-        '\n\ncompiler.Compiler().compile(pipeline, "/var/lib/pipelines/pipeline.yaml")'
-    )
-    return pipeline_content
+    try:
+        # Do actions for creation here
+        components_list = [
+            get_yaml_component_from_name(selections.loader_model.id),
+            get_yaml_component_from_name(selections.loader_data.id),
+        ]
+        for metric_components in selections.metrics:
+            components_list.append(get_yaml_component_from_name(metric_components.id))
+        print(f"Components list size: {len(components_list)}")
+        pipeline_content = create_pipeline_file_imports(selections)
+        pipeline_content += create_pipeline_function(selections.name, components_list)
+        pipeline_content += (
+            '\n\ncompiler.Compiler().compile(pipeline, "/var/lib/pipelines/pipeline.yaml")'
+        )
+        return pipeline_content
+    except Exception as e:
+        print(f"Error during pipeline creation: {str(e)}")
+        raise RuntimeError("Failed to create pipeline") from e
 
 
 def create_pipeline_yaml(selections: Selections) -> str:
