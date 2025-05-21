@@ -1,15 +1,15 @@
 # PIPELINE DEFINITION
-# Name: interactive-sklearn-report
+# Name: bias-scan
 # Inputs:
+#    bias_scan__params: dict [Default: {'scoring': 'Bernoulli', 'penalty': 0.5}]
 #    dataset: system.Dataset
-#    interactive_sklearn_report__params: dict [Default: {'predictor': 'None', 'compare_groups': 'None', 'intersectional': False}]
 #    model: system.Model
 #    sensitive: list
 # Outputs:
 #    output: system.HTML
 components:
-  comp-interactive-sklearn-report:
-    executorLabel: exec-interactive-sklearn-report
+  comp-bias-scan:
+    executorLabel: exec-bias-scan
     inputDefinitions:
       artifacts:
         dataset:
@@ -21,11 +21,10 @@ components:
             schemaTitle: system.Model
             schemaVersion: 0.0.1
       parameters:
-        interactive_sklearn_report__params:
+        bias_scan__params:
           defaultValue:
-            compare_groups: None
-            intersectional: false
-            predictor: None
+            penalty: 0.5
+            scoring: Bernoulli
           isOptional: true
           parameterType: STRUCT
         sensitive:
@@ -38,27 +37,27 @@ components:
             schemaVersion: 0.0.1
 deploymentSpec:
   executors:
-    exec-interactive-sklearn-report:
+    exec-bias-scan:
       container:
         args:
         - --executor_input
         - '{{$}}'
         - --function_to_execute
-        - interactive_sklearn_report
+        - bias_scan
         command:
         - sh
         - -c
         - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
           \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
-          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons[deployment]==0.0.38'\
-          \ 'fairbench' 'scikit-learn' 'pandas' 'onnxruntime' 'ucimlrepo' 'pygrank'\
-          \ && \"$0\" \"$@\"\n"
+          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth_commons[deployment]'\
+          \ 'aif360' 'pandas' 'onnxruntime' 'ucimlrepo' 'pygrank' && \"$0\" \"$@\"\
+          \n"
         - python3
         - -m
         - kfp.dsl.executor_main
-        image: mammotheu/interactive_sklearn_report:v0036
+        image: mammotheu/bias_scan:v0042
 pipelineInfo:
-  name: interactive-sklearn-report
+  name: bias-scan
 root:
   dag:
     outputs:
@@ -66,13 +65,13 @@ root:
         output:
           artifactSelectors:
           - outputArtifactKey: output
-            producerSubtask: interactive-sklearn-report
+            producerSubtask: bias-scan
     tasks:
-      interactive-sklearn-report:
+      bias-scan:
         cachingOptions:
           enableCache: true
         componentRef:
-          name: comp-interactive-sklearn-report
+          name: comp-bias-scan
         inputs:
           artifacts:
             dataset:
@@ -80,12 +79,12 @@ root:
             model:
               componentInputArtifact: model
           parameters:
-            interactive_sklearn_report__params:
-              componentInputParameter: interactive_sklearn_report__params
+            bias_scan__params:
+              componentInputParameter: bias_scan__params
             sensitive:
               componentInputParameter: sensitive
         taskInfo:
-          name: interactive-sklearn-report
+          name: bias-scan
   inputDefinitions:
     artifacts:
       dataset:
@@ -97,11 +96,10 @@ root:
           schemaTitle: system.Model
           schemaVersion: 0.0.1
     parameters:
-      interactive_sklearn_report__params:
+      bias_scan__params:
         defaultValue:
-          compare_groups: None
-          intersectional: false
-          predictor: None
+          penalty: 0.5
+          scoring: Bernoulli
         isOptional: true
         parameterType: STRUCT
       sensitive:
@@ -113,4 +111,4 @@ root:
           schemaTitle: system.HTML
           schemaVersion: 0.0.1
 schemaVersion: 2.1.0
-sdkVersion: kfp-2.11.0
+sdkVersion: kfp-2.12.2

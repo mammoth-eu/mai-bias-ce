@@ -1,15 +1,15 @@
 # PIPELINE DEFINITION
-# Name: connection-properties
+# Name: sklearn-audit
 # Inputs:
-#    connection_properties__params: dict [Default: {}]
 #    dataset: system.Dataset
 #    model: system.Model
 #    sensitive: list
+#    sklearn_audit__params: dict [Default: {'predictor': 'None', 'problematic_deviation': 0.1, 'top_recommendations': 3.0, 'compare_groups': 'None', 'show_non_problematic': False, 'intersectional': False}]
 # Outputs:
-#    output: system.Markdown
+#    output: system.HTML
 components:
-  comp-connection-properties:
-    executorLabel: exec-connection-properties
+  comp-sklearn-audit:
+    executorLabel: exec-sklearn-audit
     inputDefinitions:
       artifacts:
         dataset:
@@ -21,40 +21,47 @@ components:
             schemaTitle: system.Model
             schemaVersion: 0.0.1
       parameters:
-        connection_properties__params:
-          defaultValue: {}
-          isOptional: true
-          parameterType: STRUCT
         sensitive:
           parameterType: LIST
+        sklearn_audit__params:
+          defaultValue:
+            compare_groups: None
+            intersectional: false
+            predictor: None
+            problematic_deviation: 0.1
+            show_non_problematic: false
+            top_recommendations: 3.0
+          isOptional: true
+          parameterType: STRUCT
     outputDefinitions:
       artifacts:
         output:
           artifactType:
-            schemaTitle: system.Markdown
+            schemaTitle: system.HTML
             schemaVersion: 0.0.1
 deploymentSpec:
   executors:
-    exec-connection-properties:
+    exec-sklearn-audit:
       container:
         args:
         - --executor_input
         - '{{$}}'
         - --function_to_execute
-        - connection_properties
+        - sklearn_audit
         command:
         - sh
         - -c
         - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
           \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
-          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth-commons[deployment]==0.0.38'\
-          \ 'multisoc' && \"$0\" \"$@\"\n"
+          \ python3 -m pip install --quiet --no-warn-script-location 'mammoth_commons[deployment]'\
+          \ 'fairbench' 'scikit-learn' 'pandas' 'onnxruntime' 'ucimlrepo' 'pygrank'\
+          \ && \"$0\" \"$@\"\n"
         - python3
         - -m
         - kfp.dsl.executor_main
-        image: mammotheu/connection_properties:v0036
+        image: mammotheu/sklearn_audit:v0042
 pipelineInfo:
-  name: connection-properties
+  name: sklearn-audit
 root:
   dag:
     outputs:
@@ -62,13 +69,13 @@ root:
         output:
           artifactSelectors:
           - outputArtifactKey: output
-            producerSubtask: connection-properties
+            producerSubtask: sklearn-audit
     tasks:
-      connection-properties:
+      sklearn-audit:
         cachingOptions:
           enableCache: true
         componentRef:
-          name: comp-connection-properties
+          name: comp-sklearn-audit
         inputs:
           artifacts:
             dataset:
@@ -76,12 +83,12 @@ root:
             model:
               componentInputArtifact: model
           parameters:
-            connection_properties__params:
-              componentInputParameter: connection_properties__params
             sensitive:
               componentInputParameter: sensitive
+            sklearn_audit__params:
+              componentInputParameter: sklearn_audit__params
         taskInfo:
-          name: connection-properties
+          name: sklearn-audit
   inputDefinitions:
     artifacts:
       dataset:
@@ -93,17 +100,23 @@ root:
           schemaTitle: system.Model
           schemaVersion: 0.0.1
     parameters:
-      connection_properties__params:
-        defaultValue: {}
-        isOptional: true
-        parameterType: STRUCT
       sensitive:
         parameterType: LIST
+      sklearn_audit__params:
+        defaultValue:
+          compare_groups: None
+          intersectional: false
+          predictor: None
+          problematic_deviation: 0.1
+          show_non_problematic: false
+          top_recommendations: 3.0
+        isOptional: true
+        parameterType: STRUCT
   outputDefinitions:
     artifacts:
       output:
         artifactType:
-          schemaTitle: system.Markdown
+          schemaTitle: system.HTML
           schemaVersion: 0.0.1
 schemaVersion: 2.1.0
-sdkVersion: kfp-2.11.0
+sdkVersion: kfp-2.12.2

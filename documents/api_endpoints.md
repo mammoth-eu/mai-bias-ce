@@ -21,6 +21,8 @@ Updated information can be found in the
 - POST /wizard/import/component
 - GET /wizard/users/get
 - GET /wizard/users/delete/{user_id}
+- GET /wizard/databias/resultlinks/{uuid}
+- GET /wizard/databias/status/{uuid}
 
 First version sample json message
 
@@ -506,3 +508,122 @@ Response example
     "result_message": "OK"
 }
 ```
+
+GET /wizard/databias/resultlinks/{uuid}
+
+Response example
+
+```json
+{
+  "result_id": "STATUS_OK",
+  "result_message": "OK",
+  "is_error": false,
+  "selections": {
+    "result_id": "STATUS_OK",
+    "result_message": "OK",
+    "is_error": false,
+    "uuid": "ce8ef1aa-fd53-4716-b8f7-d2b261ceff3a",
+    "name": "resultrun",
+    "group": "resultgroup",
+    "run_status": "Succeeded",
+    "run_id": "d4762ccf-2195-48b0-9506-239e080a3e69",
+    "run_type": "MODEL_BIAS",
+    "run_start_time": "2025-05-20T09:30:16",
+    "run_end_time": "2025-05-20T09:33:41",
+    "attributes": [
+      "AGE",
+      "GENDER"
+    ],
+    "loader_model": {
+      "id": "no_model",
+      "parameters_value": {}
+    },
+    "loader_data": {
+      "id": "data_auto_csv",
+      "parameters_value": {
+        "max_discrete": 10,
+        "path": "http://minio-service:9000/public-data/training_1.csv"
+      }
+    },
+    "domain": "finance",
+    "metrics": [
+      {
+        "id": "sklearn_audit",
+        "parameters_value": {
+          "compare_groups": "Pairwise",
+          "intersectional": true,
+          "predictor": "Logistic regression",
+          "problematic_deviation": 0.1,
+          "show_non_problematic": false,
+          "top_recommendations": 3
+        }
+      }
+    ],
+    "run_artifacts": [
+      "minio-service:9000/public-data/training_1.csv",
+      "http://kfp.local.exus.ai:8082/artifacts/minio/mlpipeline/v2/artifacts/resultrun/d4762ccf-2195-48b0-9506-239e080a3e69/no-model/output",
+      "http://kfp.local.exus.ai:8082/artifacts/minio/mlpipeline/v2/artifacts/resultrun/d4762ccf-2195-48b0-9506-239e080a3e69/data-auto-csv/output",
+      "http://kfp.local.exus.ai:8082/artifacts/minio/mlpipeline/v2/artifacts/resultrun/d4762ccf-2195-48b0-9506-239e080a3e69/sklearn-audit/output"
+    ],
+    "result_links": [
+      {
+        "name": "no-model",
+        "url": "http://kfp.local.exus.ai:8082/artifacts/minio/mlpipeline/v2/artifacts/resultrun/d4762ccf-2195-48b0-9506-239e080a3e69/no-model/output",
+        "type": "artifact"
+      },
+      {
+        "name": "sklearn-audit",
+        "url": "http://kfp.local.exus.ai:8082/artifacts/minio/mlpipeline/v2/artifacts/resultrun/d4762ccf-2195-48b0-9506-239e080a3e69/sklearn-audit/output",
+        "type": "artifact"
+      },
+      {
+        "name": "data-auto-csv",
+        "url": "http://kfp.local.exus.ai:8082/artifacts/minio/mlpipeline/v2/artifacts/resultrun/d4762ccf-2195-48b0-9506-239e080a3e69/data-auto-csv/output",
+        "type": "artifact"
+      },
+      {
+        "name": "no-model-driver",
+        "url": "http://kfp.local.exus.ai:8082/k8s/pod/logs?podname=resultrun-zrndk-system-container-driver-2093764909&podnamespace=kubeflow&runid=d4762ccf-2195-48b0-9506-239e080a3e69",
+        "type": "log"
+      },
+      {
+        "name": "executor",
+        "url": "http://kfp.local.exus.ai:8082/k8s/pod/logs?podname=resultrun-zrndk-system-container-impl-2520830774&podnamespace=kubeflow&runid=d4762ccf-2195-48b0-9506-239e080a3e69",
+        "type": "log"
+      },
+      {
+        "name": "sklearn-audit-driver",
+        "url": "http://kfp.local.exus.ai:8082/k8s/pod/logs?podname=resultrun-zrndk-system-container-driver-3168885040&podnamespace=kubeflow&runid=d4762ccf-2195-48b0-9506-239e080a3e69",
+        "type": "log"
+      },
+      {
+        "name": "executor",
+        "url": "http://kfp.local.exus.ai:8082/k8s/pod/logs?podname=resultrun-zrndk-system-container-impl-332356295&podnamespace=kubeflow&runid=d4762ccf-2195-48b0-9506-239e080a3e69",
+        "type": "log"
+      },
+      {
+        "name": "executor",
+        "url": "http://kfp.local.exus.ai:8082/k8s/pod/logs?podname=resultrun-zrndk-system-container-impl-3501159803&podnamespace=kubeflow&runid=d4762ccf-2195-48b0-9506-239e080a3e69",
+        "type": "log"
+      },
+      {
+        "name": "root-driver",
+        "url": "http://kfp.local.exus.ai:8082/k8s/pod/logs?podname=resultrun-zrndk-system-dag-driver-3708478916&podnamespace=kubeflow&runid=d4762ccf-2195-48b0-9506-239e080a3e69",
+        "type": "log"
+      },
+      {
+        "name": "data-auto-csv-driver",
+        "url": "http://kfp.local.exus.ai:8082/k8s/pod/logs?podname=resultrun-zrndk-system-container-driver-4185585161&podnamespace=kubeflow&runid=d4762ccf-2195-48b0-9506-239e080a3e69",
+        "type": "log"
+      }
+    ],
+    "step": 5
+  }
+}
+```
+
+GET /wizard/databias/status/{uuid}
+
+Response example
+
+A string containing ready to render HTML code that displayes the status of the pipeline run

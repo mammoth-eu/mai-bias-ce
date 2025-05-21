@@ -7,6 +7,7 @@ networks:
 volumes:
   keycloak-postgres:
   api-postgres:
+  minio_data:
 
 services:
   keycloak-postgres:
@@ -151,3 +152,21 @@ services:
         condition: service_healthy
     networks:
       krakend: {}
+
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    ports:
+      - "9010:9000"
+      - "9011:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 5

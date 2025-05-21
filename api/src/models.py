@@ -54,6 +54,11 @@ class RunResult(ApiResult):
     run_end_time: datetime | None = None
 
 
+class NamedLink(BaseModel):
+    name: str | None = None
+    url: str | None = None
+    type: str | None = None
+
 class RunResponses(ApiResult):
     runs: list[RunResult]
 
@@ -86,6 +91,7 @@ class Selections(ApiResult):
     url_data: str | None = None
     url_model: str | None = None
     run_artifacts: list[str] | None = None
+    result_links: list[NamedLink] | None = None
     step: int | None = 0
 
 

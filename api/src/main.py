@@ -1,6 +1,6 @@
 import json
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Response
 
 from typing import Annotated
 from sqlalchemy import create_engine
@@ -304,6 +304,40 @@ def get_results(
         selections=selection,
     )
     return result
+
+
+@app.get(
+    "/wizard/databias/resultlinks/{uuid}",
+    response_model=WizardInformation,
+    response_model_exclude_none=True,
+)
+def get_result_links(
+    uuid: str,
+    Authorization: Annotated[str, Header()],
+    x_user_id: Annotated[str, Header()],
+    x_user_name: Annotated[str, Header()],
+    x_user_email: Annotated[str, Header()],
+):
+    selection = db_handler.get_run_artifacts_and_logs(uuid)
+    result = WizardInformation(
+        selections=selection,
+    )
+    return result
+
+
+@app.get(
+    "/wizard/databias/status/{uuid}"
+)
+def get_run_status(
+    uuid: str,
+    Authorization: Annotated[str, Header()],
+    x_user_id: Annotated[str, Header()],
+    x_user_name: Annotated[str, Header()],
+    x_user_email: Annotated[str, Header()],
+):
+    status_result = db_handler.get_run_progress_status(uuid)
+    #print(f"STATUS_RESULT: {status_result.data}")
+    return Response(content=status_result.data, media_type="text/html")
 
 
 @app.get(

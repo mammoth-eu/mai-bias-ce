@@ -27,13 +27,21 @@ from .config.config import CONNECTION
 from .models import (
     Component as ModelComponent,
     Domain as ModelDomain,
+    NamedLink,
     Selections,
     RunResponses,
     RunResult,
     WizardInformation,
     ResultIds,
 )
-from .kfp_actions import submit_default_pipeline, get_run_artifacts_from_kfp
+from .kfp_actions import (
+    submit_default_pipeline,
+    get_run_artifacts_from_kfp,
+    get_kfp_runs,
+    RunResults,
+    get_artifact_results_and_logs_for_run,
+    get_run_status_progress,
+)
 
 
 class JSONEncodedDict(TypeDecorator):
@@ -55,6 +63,7 @@ class JSONEncodedDict(TypeDecorator):
 
 MAX_RETRIES_FOR_DB_CONNECT = 5
 SLEEP_TIME_SECONDS = 10
+
 
 class Base(DeclarativeBase):
     pass
@@ -173,10 +182,11 @@ class ConfigDbHandler:
                 if retry_counter > MAX_RETRIES_FOR_DB_CONNECT:
                     return False
                 else:
-                    print(f"Will retry db connection for {retry_counter} times in {SLEEP_TIME_SECONDS} seconds")
+                    print(
+                        f"Will retry db connection for {retry_counter} times in {SLEEP_TIME_SECONDS} seconds"
+                    )
                     time.sleep(SLEEP_TIME_SECONDS)
                 retry_counter += 1
-
 
     def disconnect_db(self) -> bool:
         try:
@@ -834,7 +844,92 @@ class ConfigDbHandler:
                     print(repr(e))
                 return selections
 
+    def get_run_artifacts_and_logs(self, conf_uuid: str) -> Selections:
+        with Session(self.engine) as session:
+            stmt = select(WizardOptions).where(WizardOptions.conf_id == conf_uuid)
+            db_existing_wizard_selection = session.scalars(stmt).one_or_none()
+            if db_existing_wizard_selection is None:
+                return Selections()
+            else:
+                saved_json = db_existing_wizard_selection.configuration
+                selections = Selections.model_validate(saved_json)
+                try:
+                    print(selections)
+                    print(f"run_id: {selections.run_id}")
+                    run_results = get_run_artifacts_from_kfp(selections.run_id)
+                    artifacts_and_logs: list[NamedLink] = (
+                        get_artifact_results_and_logs_for_run(selections.run_id)
+                    )
+                    selections.run_artifacts = run_results.artifacts
+                    selections.run_start_time = run_results.run_start_time
+                    selections.run_end_time = run_results.run_end_time
+                    selections.run_status = run_results.run_status
+                    selections.result_links = artifacts_and_logs
+                    self.update_wizard_selections(selections)
+                except Exception as e:
+                    print("Error: Cannot get artifacts and logs for this run_id")
+                    print(repr(e))
+                return selections
+
+    def get_run_progress_status(self, conf_uuid: str):
+        status_html = ""
+        with Session(self.engine) as session:
+            stmt = select(WizardOptions).where(WizardOptions.conf_id == conf_uuid)
+            db_existing_wizard_selection = session.scalars(stmt).one_or_none()
+            if db_existing_wizard_selection is None:
+                return Selections()
+            else:
+                saved_json = db_existing_wizard_selection.configuration
+                selections = Selections.model_validate(saved_json)
+                try:
+                    print(selections)
+                    print(f"run_id: {selections.run_id}")
+                    status_html = get_run_status_progress(selections.run_id)
+                except Exception as e:
+                    print("Error: Cannot get run status for this run_id")
+                    print(repr(e))
+                return status_html
+
+    def update_run_info_using_kfp_runs_result(
+        self, kfp_run_results: list[RunResults], db_run: Selections
+    ):
+        try:
+            # Find the matching run result by run_id
+            matching_run = None
+            for run_result in kfp_run_results:
+                if run_result.run_id == db_run.run_id:
+                    matching_run = run_result
+                    break
+
+            if matching_run is None:
+                print(f"No matching run found for run_id: {db_run.run_id}")
+                return
+
+            # Update db_run with the values from the found entry
+            print(f"Updating run with run_id: {db_run.run_id}")
+            db_run.run_start_time = matching_run.run_start_time
+            db_run.run_end_time = matching_run.run_end_time
+            db_run.run_status = matching_run.run_status
+
+            # Update artifacts if available
+            if (
+                hasattr(matching_run, "artifacts")
+                and matching_run.artifacts is not None
+            ):
+                db_run.run_artifacts = matching_run.artifacts
+
+            self.update_wizard_selections(db_run)
+        except Exception as e:
+            print("Error: Cannot update run info for this run_id")
+            print(repr(e))
+
     def get_runs_for_user(self, user_auth_id: str) -> RunResponses:
+        kfp_runs = None
+        try:
+            kfp_runs = get_kfp_runs()
+        except Exception as e:
+            print("Error: Cannot get kfp runs for info update")
+            print(repr(e))
         with Session(self.engine) as session:
             stmt = (
                 select(WizardOptions)
@@ -845,6 +940,7 @@ class ConfigDbHandler:
                         & (User.user_auth_id == user_auth_id)
                     )
                 )
+                .order_by(WizardOptions.id.desc())
             )
             db_run_results = session.execute(stmt)
             print(f"DB Run Results:{db_run_results}")
@@ -856,6 +952,8 @@ class ConfigDbHandler:
                 run_result = RunResult()
                 saved_json = row.WizardOptions.configuration
                 selections = Selections.model_validate(saved_json)
+                print("Updating Selections entry")
+                self.update_run_info_using_kfp_runs_result(kfp_runs, selections)
                 try:
                     print(selections)
                     print(f"run_id: {selections.run_id}")
@@ -872,6 +970,29 @@ class ConfigDbHandler:
                     print("Error: Getting runs for this user")
                     print(repr(e))
             return run_responses
+
+    def get_run_result_links(self, conf_uuid: str) -> Selections:
+        with Session(self.engine) as session:
+            stmt = select(WizardOptions).where(WizardOptions.conf_id == conf_uuid)
+            db_existing_wizard_selection = session.scalars(stmt).one_or_none()
+            if db_existing_wizard_selection is None:
+                return Selections()
+            else:
+                saved_json = db_existing_wizard_selection.configuration
+                selections = Selections.model_validate(saved_json)
+                try:
+                    print(selections)
+                    print(f"run_id: {selections.run_id}")
+                    run_results = get_run_artifacts_from_kfp(selections.run_id)
+                    selections.run_artifacts = run_results.artifacts
+                    selections.run_start_time = run_results.run_start_time
+                    selections.run_end_time = run_results.run_end_time
+                    selections.run_status = run_results.run_status
+                    self.update_wizard_selections(selections)
+                except Exception as e:
+                    print("Error: Cannot get artifacts for this run_id")
+                    print(repr(e))
+                return selections
 
 
 if __name__ == "__main__":

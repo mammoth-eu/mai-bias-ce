@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: minio
+  name: minio
+  namespace: kubeflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: minio
+  template:
+    metadata:
+      labels:
+        app: minio
+    spec:
+      containers:
+        - env:
+            - name: JVM_OPTS
+              value: -Xms32M -Xmx96M -Xss180K -XX:-TieredCompilation -XX:+UseStringDeduplication -noverify
+            - name: KAFKA_BROKERCONNECT
+              value: broker:9092
+            - name: SERVER_SERVLET_CONTEXT_PATH
+              value: /etl-minio
+          image: obsidiandynamics/minio:3.30.0
+          name: minio
+          ports:
+            - containerPort: 9000
+              protocol: TCP
+      restartPolicy: Always
+
