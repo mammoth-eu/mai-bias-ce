@@ -97,6 +97,7 @@ class Selections(ApiResult):
 
 class Data(ApiRequest):
     attributes: list[str] | None = None
+    matching_attributes: list[str] | None = None
     loaders: list[Component] | None = None
     domains: list[Domain] | None = None
     metrics: list[Component] | None = None

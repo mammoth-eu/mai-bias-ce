@@ -3,6 +3,7 @@ import json
 import time
 import uuid
 from typing import List
+from IPython.display import HTML
 
 from sqlalchemy import (
     ForeignKey,
@@ -872,12 +873,13 @@ class ConfigDbHandler:
                 return selections
 
     def get_run_progress_status(self, conf_uuid: str):
-        status_html = ""
+        status_html = HTML("<p>No status available for this run</p>")
         with Session(self.engine) as session:
             stmt = select(WizardOptions).where(WizardOptions.conf_id == conf_uuid)
             db_existing_wizard_selection = session.scalars(stmt).one_or_none()
             if db_existing_wizard_selection is None:
-                return Selections()
+                print(f"NO SELECTION")
+                return status_html
             else:
                 saved_json = db_existing_wizard_selection.configuration
                 selections = Selections.model_validate(saved_json)

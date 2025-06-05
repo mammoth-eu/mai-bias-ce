@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 
 from kfp.dsl.yaml_component import YamlComponent
 
-from .config.config import KFP_V1_API_RUN, KFP_INSTANCE, KFP_FILE_SERVER_HOST
+from .config.config import KFP_V1_API_RUN, KFP_INSTANCE, KFP_FILE_SERVER_HOST, MINIO_KFP_STORAGE_URL
 from .models import Selections, NamedLink
 
 from .kfp_utils import generate_pipeline_function, create_pipeline_body
@@ -155,6 +155,25 @@ def submit_default_pipeline(selections: Selections) -> str:
 
     # print("Experiments")
     # print(client.list_experiments())
+    print("GENERATED ACTION INFO FOR PIPELINES")
+    print(pipeline_arguments)
+
+
+    # Replace external minio URL with internal one for the pipeline
+    for key, value in pipeline_arguments.items():
+        print(f"Key: {key}, Value: {value}")
+        if isinstance(value, dict):
+            print(f"Value is dict: {value}")
+            for inkey, invalue in value.items():
+                print(f"Key: {inkey}, Value: {invalue}")
+                if isinstance(invalue, str):
+                    print(f"Value is string: {invalue}")
+                    pipeline_arguments[key][inkey] = invalue.replace(
+                        MINIO_KFP_STORAGE_URL,
+                        "http://minio-service:9000",
+                    ) 
+            
+    
     print("GENERATED ACTION INFO FOR PIPELINES")
     print(pipeline_arguments)
 

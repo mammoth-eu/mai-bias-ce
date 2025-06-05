@@ -90,6 +90,7 @@ services:
       API_KEYCLOAK_PASSWORD: ${API_KEYCLOAK_PASSWORD}
       API_KEYCLOAK_REALM_NAME: ${API_KEYCLOAK_REALM_NAME}
       API_KEYCLOAK_USER_REALM: ${API_KEYCLOAK_USER_REALM}
+      MINIO_KFP_STORAGE_URL: ${MINIO_KFP_STORAGE_URL}
     ports:
       - "8000:8000"
     depends_on:
@@ -108,6 +109,8 @@ services:
       - host.docker.internal:host-gateway
       - kfp.local.exus.ai:host-gateway
       - keycloak.local.exus.ai:host-gateway
+      - kfp-minio.local.exus.ai:host-gateway
+      - svc-minio.local.exus.ai:host-gateway
 
   api-db:
     image: postgres:16.1-bookworm
@@ -139,7 +142,7 @@ services:
       krakend: {}
 
   mammoth-fe:
-    image: mammotheu/mt_ui:v0007
+    image: mammotheu/mt_ui:v0008
     # build:
     #   context: ./
     restart: unless-stopped

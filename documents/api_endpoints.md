@@ -155,48 +155,50 @@ GET /wizard/databias/attributes/{uuid}
 
 ```json
 {
-  "selections": {
-    "uuid": "1a674452-a6ca-4c57-a5a2-4d30b12cfd55",
-    "name": "Fairness Analysis 2",
-    "group": "Group A",
-    "attributes": [
-      "age",
-      "sex"
-    ],
-    "loader_model": {
-      "id": "loader_onnx",
-      "parameters_value": {}
-    },
-    "loader_data": {
-      "id": "loader_csvdataset",
-      "parameters_value": {
-        "on_bad_lines": "skip",
-        "delimiter": ";"
-      }
-    },
-    "domain": "finance",
-    "metrics": [
-      {
-        "id": "metric_fairdemo",
-        "parameters_value": {}
-      }
-    ],
-    "url_data": "http://www.sampleurl.com",
-    "url_model": "http://www.samplemodelurl.com"
-  },
   "data": {
     "attributes": [
-      "Language",
-      "Occupation",
-      "Nationality",
-      "Marital Status",
-      "Gender",
-      "Birth Date",
-      "Identification Type",
-      "Country of Residence",
-      "Is Bankrupt",
-      "Bankrupt Date"
+      "PAYEXPENSES",
+      "LENTAMOUNT",
+      "TARGET",
+      "PAYAMOUNT",
+      "GENDER",
+      "LASTPAYAMOUNT",
+      "BASE_INTEREST_RATE",
+      "CONTRIBUTION_INTEREST_RATE",
+      "COLLATERAL_AMOUNT",
+      "LENTINITAMOUNT",
+      "INTEREST",
+      "AGE",
+      "PAYINTEREST"
+    ],
+    "matching_attributes": [
+      "GENDER"
     ]
+  },
+  "is_error": false,
+  "result_id": "STATUS_OK",
+  "result_message": "OK",
+  "selections": {
+    "domain": "finance",
+    "group": "Finance group",
+    "is_error": false,
+    "loader_data": {
+      "id": "data_auto_csv",
+      "parameters_value": {
+        "max_discrete": 10,
+        "path": "http://kfp-minio.local.exus.ai:8082/public-data/training_1.csv"
+      }
+    },
+    "loader_model": {
+      "id": "no_model",
+      "parameters_value": {}
+    },
+    "name": "Finance bias check",
+    "result_id": "STATUS_OK",
+    "result_message": "OK",
+    "run_type": "MODEL_BIAS",
+    "step": 3,
+    "uuid": "603df697-1c3d-4162-890e-755852911e54"
   }
 }
 ```

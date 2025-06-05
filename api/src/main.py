@@ -5,6 +5,7 @@ from fastapi import FastAPI, Header, HTTPException, Response
 from typing import Annotated
 from sqlalchemy import create_engine
 
+
 from .config.config import (
     API_POSTGRES_USER,
     API_POSTGRES_PASSWORD,
@@ -234,16 +235,18 @@ def get_attributes(
     selection = db_handler.get_api_selections(uuid)
     result_json = json.loads(selection.model_dump_json())
     print(result_json)
-    data = Data(
-        attributes=sensitive_attributes_suggestions(
+    found_attributes = sensitive_attributes_suggestions(
         csv_url=selection.loader_data.parameters_value['path'],
-        domain_attributes=db_handler.get_api_attributes_for_domain(result_json["domain"])
+        domain_attributes=db_handler.get_api_attributes_for_domain(result_json["domain"]))
+    data = Data(
+        attributes=found_attributes["all"],
+        matching_attributes=found_attributes["suggestions"],
         )
-    )
     result = WizardInformation(
         selections=selection,
         data=data,
     )
+    print(f"RESULT (Attributes): {result}")
     return result
 
 
@@ -330,13 +333,10 @@ def get_result_links(
 )
 def get_run_status(
     uuid: str,
-    Authorization: Annotated[str, Header()],
-    x_user_id: Annotated[str, Header()],
-    x_user_name: Annotated[str, Header()],
-    x_user_email: Annotated[str, Header()],
 ):
     status_result = db_handler.get_run_progress_status(uuid)
     #print(f"STATUS_RESULT: {status_result.data}")
+    #return Response(content=status_result.data, media_type="text/html")
     return Response(content=status_result.data, media_type="text/html")
 
 

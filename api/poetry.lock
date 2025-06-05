@@ -399,6 +399,22 @@ files = [
 packaging = "*"
 
 [[package]]
+name = "dill"
+version = "0.4.0"
+description = "serialize all of Python"
+optional = false
+python-versions = ">=3.8"
+groups = ["main"]
+files = [
+    {file = "dill-0.4.0-py3-none-any.whl", hash = "sha256:44f54bf6412c2c8464c14e8243eb163690a9800dbe2c367330883b19c7561049"},
+    {file = "dill-0.4.0.tar.gz", hash = "sha256:0633f1d2df477324f53a895b02c901fb961bdbf65a17122586ea7019292cbcf0"},
+]
+
+[package.extras]
+graph = ["objgraph (>=1.7.2)"]
+profile = ["gprof2dot (>=2022.7.29)"]
+
+[[package]]
 name = "distlib"
 version = "0.3.9"
 description = "Distribution utilities"
@@ -1088,6 +1104,43 @@ websocket-client = ">=0.32.0,<0.40.0 || >0.40.0,<0.41.dev0 || >=0.43.dev0"
 
 [package.extras]
 adal = ["adal (>=1.0.2)"]
+
+[[package]]
+name = "mammoth-commons"
+version = "0.1.3"
+description = "Component interfaces of the MAI-BIAS toolkit."
+optional = false
+python-versions = "*"
+groups = ["main"]
+files = [
+    {file = "mammoth_commons-0.1.3-py3-none-any.whl", hash = "sha256:3b8ee3794175e28e9d0990f8984ad445be806b48853356b77054a509ce073811"},
+]
+
+[package.dependencies]
+dill = "*"
+markdown2 = "*"
+numpy = "*"
+
+[package.extras]
+deployment = ["dill", "markdown2", "numpy"]
+
+[[package]]
+name = "markdown2"
+version = "2.5.3"
+description = "A fast and complete Python implementation of Markdown"
+optional = false
+python-versions = "<4,>=3.9"
+groups = ["main"]
+files = [
+    {file = "markdown2-2.5.3-py3-none-any.whl", hash = "sha256:a8ebb7e84b8519c37bf7382b3db600f1798a22c245bfd754a1f87ca8d7ea63b3"},
+    {file = "markdown2-2.5.3.tar.gz", hash = "sha256:4d502953a4633408b0ab3ec503c5d6984d1b14307e32b325ec7d16ea57524895"},
+]
+
+[package.extras]
+all = ["latex2mathml ; python_version >= \"3.8.1\"", "pygments (>=2.7.3)", "wavedrom"]
+code-syntax-highlighting = ["pygments (>=2.7.3)"]
+latex = ["latex2mathml ; python_version >= \"3.8.1\""]
+wavedrom = ["wavedrom"]
 
 [[package]]
 name = "markupsafe"
@@ -2532,4 +2585,4 @@ files = [
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.13.0"
-content-hash = "7a8e54f8c7b5e602d1748777ef981e736e5527d4169e9057c847dfd7c75fbf31"
+content-hash = "209919c563a76ec826abef8753ced36a85789eb1c2558eb3fd97b4aa2f4c431b"
