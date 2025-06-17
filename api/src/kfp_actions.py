@@ -756,8 +756,7 @@ def generate_task_status_html(status_data):
             .duration {
                 white-space: nowrap;
             }
-        </style>
-        <meta http-equiv="refresh" content="2">
+        </style>        
     </head>
     <body>
         <div class="container">
