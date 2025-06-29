@@ -107,9 +107,9 @@ def handle_default_user() -> bool:
     if keycloak_admin.users_count() == 0:
         print("There are no active users")
         user_info = UserInfo(
-            username="demo",
-            password="demo",
-            email="demo@demo.demo"
+            username="admin",
+            password="admin",
+            email="admin@admin.admin"
         )
         try:
             print("Creating default toolkit user")
@@ -130,7 +130,7 @@ def handle_default_user() -> bool:
             )
             return True
         except Exception as err:
-            print(f"Cannot create default demo user: {err}")
+            print(f"Cannot create default initial admin user: {err}")
             return False
     else:
         print("Users exist")
