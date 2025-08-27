@@ -567,7 +567,7 @@ def get_artifact_results_and_logs_for_run(run_id: str) -> list[NamedLink]:
     workflow_nodes = get_kfp_workflow_nodes(run_id)
 
     if not workflow_nodes:
-        return {"artifacts": [], "logs": []}
+        return []
 
     # Extract artifacts information
     artifacts_info = extract_artifacts_info(workflow_nodes)

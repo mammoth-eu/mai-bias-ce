@@ -31,7 +31,7 @@ docker compose up api-db api --build
   [http://krakend.local.exus.ai:8081](http://krakend.local.exus.ai:8081)
 - Keycloak:
   [http://keycloak.local.exus.ai:8080](http://keycloak.local.exus.ai:8080)
-- API Documentation:[http://localhost:8080/docs](http://localhost:8080/docs)
+- API Documentation:[http://localhost:8000/docs](http://localhost:8000/docs)
 - Mammoth Github: [https://github.com/mammoth-eu](https://github.com/mammoth-eu)
 - Mammoth Commons Library:
   [https://github.com/mammoth-eu/mammoth-commons](https://github.com/mammoth-eu/mammoth-commons)
